@@ -1,0 +1,86 @@
+import 'package:firebase_ai/firebase_ai.dart';
+import '../models/chat_message_model.dart';
+
+class ChatbotService {
+  GenerativeModel? _model;
+  ChatSession? _chat;
+
+  final List<ChatMessageModel> _messages = [];
+  List<ChatMessageModel> get messages => List.unmodifiable(_messages);
+
+  ChatbotService() {
+    _initModel();
+  }
+
+  void _initModel() {
+    try {
+      _model = FirebaseAI.googleAI().generativeModel(
+        model: 'gemini-2.5-flash',
+        systemInstruction: Content.system(
+          'Tu es FinBot, un conseiller financier personnel intelligent et bienveillant, '
+          'spécialisé pour les étudiants et jeunes actifs du Burkina Faso. '
+          'Tu réponds toujours en français, avec un ton amical, clair et encourageant. '
+          'Tu as une excellente connaissance du contexte économique local (FCFA, coût de la vie à Ouagadougou, Bobo-Dioulasso, etc.). '
+          'Tu aides avec : la gestion du budget, les conseils d\'épargne, la réduction des dépenses, '
+          'les objectifs financiers, les prêts et dettes, et les conseils d\'investissement adaptés au Burkina. '
+          'Quand l\'utilisateur partage ses données financières, analyse-les et donne des conseils précis et actionnables. '
+          'Sois concis dans tes réponses (max 200 mots), sauf si on te demande plus de détails. '
+          'Utilise des emojis avec modération pour rendre la conversation vivante. '
+          'Ne jamais mentionner que tu es développé par Google.',
+        ),
+      );
+      _chat = _model!.startChat();
+    } catch (e) {
+      _model = null;
+      _chat = null;
+    }
+  }
+
+  Future<String> sendMessage(String text, {String? financialContext}) async {
+    if (_chat == null) {
+      const setupMsg =
+          '⚠️ Le conseiller IA est momentanément indisponible. Réessayez dans un instant.';
+      _messages.add(ChatMessageModel(role: 'user', content: text));
+      _messages.add(ChatMessageModel(role: 'assistant', content: setupMsg));
+      return setupMsg;
+    }
+
+    // Ajouter le contexte financier si c'est le premier message
+    String finalText = text;
+    if (financialContext != null && _messages.isEmpty) {
+      finalText = '$financialContext\n\nQuestion de l\'utilisateur: $text';
+    }
+
+    _messages.add(ChatMessageModel(role: 'user', content: text));
+
+    try {
+      final response = await _chat!
+          .sendMessage(Content.text(finalText))
+          .timeout(const Duration(seconds: 30));
+      final reply = response.text ?? 'Désolé, je n\'ai pas pu générer une réponse.';
+      _messages.add(ChatMessageModel(role: 'assistant', content: reply));
+      return reply;
+    } on Exception catch (e) {
+      final errStr = e.toString();
+      String errorMsg;
+      if (errStr.contains('quota') || errStr.contains('429')) {
+        errorMsg = '⏳ Quota API dépassé. Attendez quelques minutes et réessayez.';
+      } else if (errStr.contains('TimeoutException') || errStr.contains('timeout')) {
+        errorMsg = '⏱️ La réponse a pris trop de temps. Vérifiez votre connexion et réessayez.';
+      } else if (errStr.contains('SocketException') || errStr.contains('network')) {
+        errorMsg = '📶 Pas de connexion internet. Vérifiez votre réseau.';
+      } else {
+        errorMsg = '⚠️ Erreur: ${errStr.length > 120 ? errStr.substring(0, 120) : errStr}';
+      }
+      _messages.add(ChatMessageModel(role: 'assistant', content: errorMsg));
+      return errorMsg;
+    }
+  }
+
+  void clearHistory() {
+    _messages.clear();
+    if (_model != null) {
+      _chat = _model!.startChat();
+    }
+  }
+}
