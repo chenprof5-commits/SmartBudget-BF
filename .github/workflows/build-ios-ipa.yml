@@ -35,6 +35,13 @@ jobs:
       - name: Generate iOS build config
         run: flutter build ios --config-only --release --no-codesign
 
+      - name: Disable code signing in CI Release xcconfig
+        run: |
+          echo "CODE_SIGNING_ALLOWED=NO" >> ios/Flutter/Release.xcconfig
+          echo "CODE_SIGNING_REQUIRED=NO" >> ios/Flutter/Release.xcconfig
+          echo "CODE_SIGN_IDENTITY=" >> ios/Flutter/Release.xcconfig
+          echo "EXPANDED_CODE_SIGN_IDENTITY=" >> ios/Flutter/Release.xcconfig
+
       - name: Install CocoaPods dependencies
         working-directory: ios
         run: pod install --repo-update
