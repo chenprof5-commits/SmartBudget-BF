@@ -35,24 +35,37 @@ jobs:
       - name: Generate iOS build config
         run: flutter build ios --config-only --release --no-codesign
 
-      - name: Disable code signing in CI Release xcconfig
-        run: |
-          echo "CODE_SIGNING_ALLOWED=NO" >> ios/Flutter/Release.xcconfig
-          echo "CODE_SIGNING_REQUIRED=NO" >> ios/Flutter/Release.xcconfig
-          echo "CODE_SIGN_IDENTITY=" >> ios/Flutter/Release.xcconfig
-          echo "EXPANDED_CODE_SIGN_IDENTITY=" >> ios/Flutter/Release.xcconfig
-
       - name: Install CocoaPods dependencies
         working-directory: ios
         run: pod install --repo-update
 
-      - name: Build iOS app (no codesign)
-        run: flutter build ios --release --no-codesign
+      - name: Build iOS app with xcodebuild (no codesign)
+        run: |
+          xcodebuild \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/ios/DerivedData \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="" \
+            EXPANDED_CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            build
 
       - name: Package Runner.app into .ipa
         run: |
+          APP_PATH="build/ios/DerivedData/Build/Products/Release-iphoneos/Runner.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "Runner.app introuvable à $APP_PATH"
+            find build/ios -maxdepth 5 -name "Runner.app"
+            exit 1
+          fi
           mkdir -p build/ios/ipa/Payload
-          cp -r build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
+          cp -R "$APP_PATH" build/ios/ipa/Payload/
           cd build/ios/ipa
           zip -r SmartBudget-BF-unsigned.ipa Payload
 
