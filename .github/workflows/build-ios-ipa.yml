@@ -9,6 +9,7 @@ on:
       - 'lib/**'
       - 'ios/**'
       - 'pubspec.yaml'
+      - '.github/workflows/build-ios-ipa.yml'
 
 jobs:
   build-ipa:
@@ -25,8 +26,14 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Install dependencies
+      - name: Precache iOS artifacts
+        run: flutter precache --ios
+
+      - name: Install Flutter dependencies
         run: flutter pub get
+
+      - name: Generate iOS build config
+        run: flutter build ios --config-only --release --no-codesign
 
       - name: Install CocoaPods dependencies
         working-directory: ios
