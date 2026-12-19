@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
 import '../services/database_service.dart';
@@ -17,16 +16,25 @@ class TransactionsScreen extends StatefulWidget {
 }
 
 class _TransactionsScreenState extends State<TransactionsScreen> {
+  final _searchController = TextEditingController();
   String _searchQuery = '';
   String? _selectedCategory;
   TransactionType? _selectedType;
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   List<TransactionModel> get _filteredTransactions {
     var list = widget.db.transactions;
     if (_searchQuery.isNotEmpty) {
+      final q = _searchQuery.toLowerCase();
       list = list
           .where((t) =>
-              t.title.toLowerCase().contains(_searchQuery.toLowerCase()))
+              t.title.toLowerCase().contains(q) ||
+              (t.note?.toLowerCase().contains(q) ?? false))
           .toList();
     }
     if (_selectedCategory != null) {
@@ -46,81 +54,119 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         final transactions = _filteredTransactions;
         return Column(
           children: [
-            // Search & Filter Bar
+            // En-tête + Recherche + Filtres
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              padding: const EdgeInsets.fromLTRB(
+                AppTheme.pageMargin,
+                AppTheme.pageMargin,
+                AppTheme.pageMargin,
+                0,
+              ),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Search
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        'Transactions',
+                        style: AppTheme.headlineLg(
+                          color: AppTheme.textPrimary(context),
+                        ),
+                      ),
+                      Text(
+                        '${transactions.length} opération${transactions.length > 1 ? 's' : ''}',
+                        style: AppTheme.bodySm(
+                          color: AppTheme.textMuted(context),
+                          tabular: true,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Barre de recherche blanche encadrée
                   TextField(
-                    style: GoogleFonts.outfit(color: Colors.white),
+                    controller: _searchController,
+                    style:
+                        AppTheme.bodyMd(color: AppTheme.textPrimary(context)),
                     decoration: InputDecoration(
+                      filled: true,
+                      fillColor: AppTheme.card(context),
                       hintText: 'Rechercher une transaction...',
-                      prefixIcon: const Icon(Icons.search,
-                          color: AppTheme.textMuted),
+                      prefixIcon: Icon(
+                        Icons.search_rounded,
+                        color: AppTheme.textMuted(context),
+                        size: 20,
+                      ),
                       suffixIcon: _searchQuery.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(Icons.clear,
-                                  color: AppTheme.textMuted),
-                              onPressed: () =>
-                                  setState(() => _searchQuery = ''),
+                              icon: Icon(
+                                Icons.close_rounded,
+                                color: AppTheme.textMuted(context),
+                                size: 18,
+                              ),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
                             )
                           : null,
                     ),
                     onChanged: (v) => setState(() => _searchQuery = v),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
 
-                  // Filter chips
+                  // Pills de filtres horizontales
                   SizedBox(
-                    height: 38,
+                    height: 36,
                     child: ListView(
                       scrollDirection: Axis.horizontal,
                       children: [
-                        _buildFilterChip(
-                          'Tout',
-                          _selectedType == null && _selectedCategory == null,
-                          () => setState(() {
+                        _buildFilterPill(
+                          label: 'Tout',
+                          selected: _selectedType == null &&
+                              _selectedCategory == null,
+                          onTap: () => setState(() {
                             _selectedType = null;
                             _selectedCategory = null;
                           }),
                         ),
                         const SizedBox(width: 8),
-                        _buildFilterChip(
-                          'Dépenses',
-                          _selectedType == TransactionType.expense,
-                          () => setState(() {
-                            _selectedType = _selectedType == TransactionType.expense
-                                ? null
-                                : TransactionType.expense;
+                        _buildFilterPill(
+                          label: 'Dépenses',
+                          selected: _selectedType == TransactionType.expense,
+                          onTap: () => setState(() {
+                            _selectedType =
+                                _selectedType == TransactionType.expense
+                                    ? null
+                                    : TransactionType.expense;
                           }),
-                          color: AppTheme.expense,
                         ),
                         const SizedBox(width: 8),
-                        _buildFilterChip(
-                          'Revenus',
-                          _selectedType == TransactionType.income,
-                          () => setState(() {
-                            _selectedType = _selectedType == TransactionType.income
-                                ? null
-                                : TransactionType.income;
+                        _buildFilterPill(
+                          label: 'Revenus',
+                          selected: _selectedType == TransactionType.income,
+                          onTap: () => setState(() {
+                            _selectedType =
+                                _selectedType == TransactionType.income
+                                    ? null
+                                    : TransactionType.income;
                           }),
-                          color: AppTheme.income,
                         ),
                         const SizedBox(width: 8),
                         ...widget.db.allCategories.map(
                           (cat) => Padding(
                             padding: const EdgeInsets.only(right: 8),
-                            child: _buildFilterChip(
-                              cat.name,
-                              _selectedCategory == cat.id,
-                              () => setState(() {
+                            child: _buildFilterPill(
+                              label: cat.name,
+                              selected: _selectedCategory == cat.id,
+                              onTap: () => setState(() {
                                 _selectedCategory =
-                                    _selectedCategory == cat.id
-                                        ? null
-                                        : cat.id;
+                                    _selectedCategory == cat.id ? null : cat.id;
                               }),
-                              color: cat.color,
                             ),
                           ),
                         ),
@@ -130,51 +176,62 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
 
-            // Count
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  Text(
-                    '${transactions.length} transaction${transactions.length > 1 ? 's' : ''}',
-                    style: GoogleFonts.outfit(
-                      fontSize: 13,
-                      color: AppTheme.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-
-            // List
+            // Liste des transactions
             Expanded(
               child: transactions.isEmpty
                   ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.receipt_long,
-                              size: 64, color: AppTheme.textMuted.withValues(alpha: 0.3)),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Aucune transaction trouvée',
-                            style: GoogleFonts.outfit(
-                              fontSize: 16,
-                              color: AppTheme.textMuted,
+                      child: Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Container(
+                              width: 68,
+                              height: 68,
+                              decoration: AppTheme.cardDecoration(
+                                context,
+                                radius: AppTheme.radiusLg,
+                              ),
+                              child: Icon(
+                                Icons.receipt_long_outlined,
+                                size: 32,
+                                color: AppTheme.textMuted(context),
+                              ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 14),
+                            Text(
+                              'Aucune transaction trouvée',
+                              style: AppTheme.titleMd(
+                                color: AppTheme.textPrimary(context),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Essaie un autre filtre ou ajoute une nouvelle opération avec +.',
+                              style: AppTheme.bodySm(
+                                color: AppTheme.textMuted(context),
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
                       ),
                     )
                   : ListView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppTheme.pageMargin,
+                        0,
+                        AppTheme.pageMargin,
+                        96,
+                      ),
                       itemCount: transactions.length,
                       itemBuilder: (context, index) {
-                        final t = transactions[index];
-                        return _buildTransactionTile(t, context);
+                        return _buildTransactionTile(
+                          transactions[index],
+                          context,
+                        );
                       },
                     ),
             ),
@@ -184,33 +241,27 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     );
   }
 
-  Widget _buildFilterChip(String label, bool selected, VoidCallback onTap,
-      {Color? color}) {
+  Widget _buildFilterPill({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: selected
-              ? (color ?? AppTheme.primaryTeal).withValues(alpha: 0.2)
-              : AppTheme.bgCardLight,
-          borderRadius: BorderRadius.circular(20),
+          color: selected ? AppTheme.vertBourse : AppTheme.card(context),
+          borderRadius: BorderRadius.circular(999),
           border: Border.all(
-            color: selected
-                ? (color ?? AppTheme.primaryTeal)
-                : Colors.transparent,
-            width: 1.5,
+            color: selected ? AppTheme.vertBourse : AppTheme.border(context),
           ),
         ),
         child: Text(
           label,
-          style: GoogleFonts.outfit(
-            fontSize: 12,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-            color: selected
-                ? (color ?? AppTheme.primaryTeal)
-                : AppTheme.textSecondary,
+          style: AppTheme.labelMd(
+            color: selected ? AppTheme.blancPur : AppTheme.textMuted(context),
           ),
         ),
       ),
@@ -231,121 +282,125 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       background: Container(
         margin: const EdgeInsets.only(bottom: 10),
         decoration: BoxDecoration(
-          color: AppTheme.danger,
-          borderRadius: BorderRadius.circular(16),
+          color: AppTheme.rougeAlerte,
+          borderRadius: BorderRadius.circular(AppTheme.radiusLg),
         ),
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
-        child: const Icon(Icons.delete, color: Colors.white),
+        child: const Icon(Icons.delete_outline_rounded,
+            color: AppTheme.blancPur),
       ),
-      confirmDismiss: (direction) async {
+      confirmDismiss: (_) async {
         return await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: Text('Supprimer', style: GoogleFonts.outfit()),
+            title: Text(
+              'Supprimer cette transaction ?',
+              style: AppTheme.titleMd(color: AppTheme.textPrimary(context)),
+            ),
             content: Text(
-              'Supprimer "${t.title}" ?',
-              style: GoogleFonts.outfit(),
+              '« ${t.title} » sera retirée et ton solde du mois sera mis à jour.',
+              style: AppTheme.bodyMd(color: AppTheme.textMuted(context)),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: Text('Annuler', style: GoogleFonts.outfit()),
+                child: Text(
+                  'Annuler',
+                  style: AppTheme.labelLg(color: AppTheme.textMuted(context)),
+                ),
               ),
-              TextButton(
+              ElevatedButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: Text('Supprimer',
-                    style: GoogleFonts.outfit(color: AppTheme.danger)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.rougeAlerte,
+                ),
+                child: const Text('Supprimer'),
               ),
             ],
           ),
         );
       },
       onDismissed: (_) => widget.db.deleteTransaction(t.id),
-      // Tap → écran d'édition
-      child: GestureDetector(
-        onTap: () async {
-          final result = await Navigator.push<bool>(
-            context,
-            MaterialPageRoute(
-              builder: (_) =>
-                  EditTransactionScreen(db: widget.db, transaction: t),
-            ),
-          );
-          if (result == true && context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Transaction mise à jour ✓',
-                    style: GoogleFonts.outfit()),
-                backgroundColor: AppTheme.primaryTeal,
-                behavior: SnackBarBehavior.floating,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10)),
-                duration: const Duration(seconds: 2),
-              ),
-            );
-          }
-        },
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.all(14),
-          decoration: AppTheme.glassDecoration,
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: cat.color.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+          onTap: () => _openEdit(context, t),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: AppTheme.cardDecoration(context),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: cat.color.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                  ),
+                  child: Icon(cat.icon, color: cat.color, size: 22),
                 ),
-                child: Icon(cat.icon, color: cat.color, size: 22),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        t.title,
+                        style: AppTheme.titleMd(
+                          color: AppTheme.textPrimary(context),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${cat.name} • ${DateFormat('dd MMM yyyy', 'fr_FR').format(t.date)}',
+                        style:
+                            AppTheme.bodySm(color: AppTheme.textMuted(context)),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      t.title,
-                      style: GoogleFonts.outfit(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.white,
+                      '${isExpense ? "-" : "+"}${f.format(t.amount)} F',
+                      style: AppTheme.labelLg(
+                        color: isExpense
+                            ? AppTheme.rougeAlerte
+                            : AppTheme.vertBourse,
+                        tabular: true,
                       ),
-                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 3),
-                    Text(
-                      '${cat.name} • ${DateFormat('dd MMM', 'fr_FR').format(t.date)}',
-                      style: GoogleFonts.outfit(
-                        fontSize: 12,
-                        color: AppTheme.textMuted,
-                      ),
+                    Icon(
+                      Icons.edit_outlined,
+                      size: 14,
+                      color: AppTheme.textMuted(context),
                     ),
                   ],
                 ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    '${isExpense ? "-" : "+"}${f.format(t.amount)} F',
-                    style: GoogleFonts.outfit(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: isExpense ? AppTheme.expense : AppTheme.income,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  const Icon(Icons.edit_outlined,
-                      size: 12, color: AppTheme.textMuted),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
+  }
+
+  Future<void> _openEdit(BuildContext context, TransactionModel t) async {
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => EditTransactionScreen(db: widget.db, transaction: t),
+      ),
+    );
+    if (result == true && context.mounted) {
+      AppTheme.showSnackBar(context, 'Transaction mise à jour');
+    }
   }
 }

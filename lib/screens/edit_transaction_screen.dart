@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
 import '../services/database_service.dart';
@@ -28,6 +27,7 @@ class _EditTransactionScreenState extends State<EditTransactionScreen> {
   late TransactionType _type;
   late String _selectedCategory;
   late DateTime _selectedDate;
+  bool _showDeleteConfirm = false;
 
   @override
   void initState() {
@@ -56,19 +56,6 @@ class _EditTransactionScreenState extends State<EditTransactionScreen> {
       initialDate: _selectedDate,
       firstDate: DateTime(2024),
       lastDate: DateTime.now(),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.dark(
-              primary: AppTheme.primaryTeal,
-              onPrimary: Colors.white,
-              surface: AppTheme.bgCard,
-              onSurface: Colors.white,
-            ),
-          ),
-          child: child!,
-        );
-      },
     );
     if (date != null) {
       setState(() => _selectedDate = date);
@@ -97,6 +84,11 @@ class _EditTransactionScreenState extends State<EditTransactionScreen> {
     if (mounted) Navigator.pop(context, true);
   }
 
+  Future<void> _deleteTransaction() async {
+    await widget.db.deleteTransaction(widget.transaction.id);
+    if (mounted) Navigator.pop(context, true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final categories = widget.db.allCategories;
@@ -106,189 +98,347 @@ class _EditTransactionScreenState extends State<EditTransactionScreen> {
     }
 
     return Scaffold(
-      backgroundColor: AppTheme.bgDark,
-      appBar: AppBar(
-        title: Text('Modifier la transaction', style: GoogleFonts.outfit()),
-        backgroundColor: Colors.transparent,
+      backgroundColor: AppTheme.surface(context),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(64),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppTheme.surface(context),
+            border: Border(
+              bottom: BorderSide(color: AppTheme.border(context)),
+            ),
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: AppTheme.pageMargin, vertical: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  AppTheme.iconBoxButton(
+                    context: context,
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: 'Retour',
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  Text(
+                    'Modifier la transaction',
+                    style: AppTheme.headlineMd(
+                      color: AppTheme.textPrimary(context),
+                    ),
+                  ),
+                  AppTheme.iconBoxButton(
+                    context: context,
+                    icon: Icons.delete_outline_rounded,
+                    tooltip: 'Supprimer',
+                    backgroundColor: AppTheme.redPillBg(context),
+                    iconColor: AppTheme.rougeAlerte,
+                    borderColor: Colors.transparent,
+                    onTap: () => setState(() => _showDeleteConfirm = true),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(
+          AppTheme.pageMargin,
+          AppTheme.pageMargin,
+          AppTheme.pageMargin,
+          32,
+        ),
         child: Form(
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Type toggle
+              // Type Switcher
               Container(
                 padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: AppTheme.bgCardLight,
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                decoration: AppTheme.cardDecoration(context),
                 child: Row(
                   children: [
                     Expanded(
-                      child: _buildTypeButton(
-                        'Dépense',
-                        Icons.trending_down,
-                        TransactionType.expense,
-                        AppTheme.expense,
+                      child: _buildTypeTab(
+                        label: 'Dépense',
+                        icon: Icons.arrow_upward_rounded,
+                        type: TransactionType.expense,
+                        activeBg: AppTheme.rougeAlerte,
                       ),
                     ),
+                    const SizedBox(width: 4),
                     Expanded(
-                      child: _buildTypeButton(
-                        'Revenu',
-                        Icons.trending_up,
-                        TransactionType.income,
-                        AppTheme.income,
+                      child: _buildTypeTab(
+                        label: 'Revenu',
+                        icon: Icons.arrow_downward_rounded,
+                        type: TransactionType.income,
+                        activeBg: AppTheme.vertBourse,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
 
-              // Montant
-              Text(
-                'Montant (FCFA)',
-                style: GoogleFonts.outfit(
-                  fontSize: 14,
-                  color: AppTheme.textSecondary,
+              // Carte Montant
+              Container(
+                padding: const EdgeInsets.all(AppTheme.cardPadding),
+                decoration: AppTheme.cardDecoration(context),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Montant',
+                      style: AppTheme.labelMd(
+                        color: AppTheme.textMuted(context),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: TextFormField(
+                            controller: _amountController,
+                            keyboardType: TextInputType.number,
+                            style: AppTheme.displayLgMobile(
+                              color: AppTheme.textPrimary(context),
+                            ),
+                            decoration: InputDecoration(
+                              hintText: '0',
+                              hintStyle: AppTheme.displayLgMobile(
+                                color: AppTheme.textMuted(context)
+                                    .withValues(alpha: 0.45),
+                              ),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              filled: false,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                            validator: (v) {
+                              if (v == null || v.trim().isEmpty) {
+                                return 'Montant requis';
+                              }
+                              final normalized =
+                                  v.replaceAll(',', '.').replaceAll(' ', '');
+                              final parsed = double.tryParse(normalized);
+                              if (parsed == null || parsed <= 0) {
+                                return 'Montant invalide';
+                              }
+                              return null;
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: AppTheme.cardLow(context),
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusSm),
+                          ),
+                          child: Text(
+                            'FCFA',
+                            style: AppTheme.labelMd(
+                              color: AppTheme.textMuted(context),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _amountController,
-                keyboardType: TextInputType.number,
-                style: GoogleFonts.outfit(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                ),
-                decoration: InputDecoration(
-                  hintText: '0',
-                  hintStyle: GoogleFonts.outfit(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.textMuted,
-                  ),
-                  suffixText: 'FCFA',
-                  suffixStyle: GoogleFonts.outfit(
-                    fontSize: 16,
-                    color: AppTheme.textMuted,
-                  ),
-                ),
-                validator: (v) {
-                  if (v == null || v.isEmpty) return 'Montant requis';
-                  final normalized =
-                      v.replaceAll(',', '.').replaceAll(' ', '');
-                  if (double.tryParse(normalized) == null) {
-                    return 'Montant invalide';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
 
-              // Libellé
-              TextFormField(
-                controller: _titleController,
-                style: GoogleFonts.outfit(color: Colors.white),
-                decoration: const InputDecoration(
-                  labelText: 'Libellé',
-                  prefixIcon: Icon(Icons.edit, color: AppTheme.primaryTeal),
-                ),
-                validator: (v) =>
-                    v == null || v.isEmpty ? 'Libellé requis' : null,
-              ),
-              const SizedBox(height: 20),
-
-              // Catégorie (hiérarchique)
+              // Catégorie
               Text(
                 'Catégorie',
-                style: GoogleFonts.outfit(
-                  fontSize: 14,
-                  color: AppTheme.textSecondary,
-                ),
+                style: AppTheme.labelMd(color: AppTheme.textPrimary(context)),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               CategorySelector(
                 db: widget.db,
                 selectedCategoryId: _selectedCategory,
                 onCategorySelected: (id) =>
                     setState(() => _selectedCategory = id),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
 
-              // Date
-              GestureDetector(
-                onTap: _pickDate,
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppTheme.bgCardLight,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.calendar_today,
-                          color: AppTheme.primaryTeal),
-                      const SizedBox(width: 12),
-                      Text(
-                        DateFormat('dd MMMM yyyy', 'fr_FR')
-                            .format(_selectedDate),
-                        style: GoogleFonts.outfit(
-                          fontSize: 15,
-                          color: Colors.white,
+              // Carte Détails
+              Container(
+                padding: const EdgeInsets.all(AppTheme.cardPadding),
+                decoration: AppTheme.cardDecoration(context),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Titre',
+                      style: AppTheme.labelMd(
+                          color: AppTheme.textPrimary(context)),
+                    ),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: _titleController,
+                      style:
+                          AppTheme.bodyMd(color: AppTheme.textPrimary(context)),
+                      validator: (v) =>
+                          v == null || v.trim().isEmpty ? 'Titre requis' : null,
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Date',
+                      style: AppTheme.labelMd(
+                          color: AppTheme.textPrimary(context)),
+                    ),
+                    const SizedBox(height: 6),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                      onTap: _pickDate,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 14),
+                        decoration: BoxDecoration(
+                          color: AppTheme.surface(context),
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusMd),
+                          border: Border.all(color: AppTheme.border(context)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.calendar_today_outlined,
+                                color: AppTheme.vertBourse, size: 18),
+                            const SizedBox(width: 10),
+                            Text(
+                              DateFormat('dd MMMM yyyy', 'fr_FR')
+                                  .format(_selectedDate),
+                              style: AppTheme.bodyMd(
+                                color: AppTheme.textPrimary(context),
+                                tabular: true,
+                              ),
+                            ),
+                            const Spacer(),
+                            Icon(Icons.chevron_right_rounded,
+                                color: AppTheme.textMuted(context), size: 20),
+                          ],
                         ),
                       ),
-                      const Spacer(),
-                      const Icon(Icons.chevron_right,
-                          color: AppTheme.textMuted),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Note (optionnel)',
+                      style: AppTheme.labelMd(
+                          color: AppTheme.textPrimary(context)),
+                    ),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: _noteController,
+                      maxLines: 2,
+                      style:
+                          AppTheme.bodyMd(color: AppTheme.textPrimary(context)),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Boîte de confirmation de suppression inline (Stitch)
+              if (_showDeleteConfirm) ...[
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(AppTheme.cardPadding),
+                  decoration: BoxDecoration(
+                    color: AppTheme.redPillBg(context),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                    border: Border.all(
+                      color: AppTheme.rougeAlerte.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Supprimer cette transaction ?',
+                        style: AppTheme.titleMd(
+                          color: AppTheme.redPillFg(context),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Cette action mettra à jour ton solde et tes statistiques du mois.',
+                        style: AppTheme.bodySm(
+                          color: AppTheme.redPillFg(context),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () =>
+                                  setState(() => _showDeleteConfirm = false),
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor: AppTheme.card(context),
+                              ),
+                              child: const Text('Annuler'),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: _deleteTransaction,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppTheme.rougeAlerte,
+                              ),
+                              child: const Text('Supprimer'),
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
-              ),
+              ],
+
               const SizedBox(height: 20),
 
-              // Note
-              TextFormField(
-                controller: _noteController,
-                maxLines: 3,
-                style: GoogleFonts.outfit(color: Colors.white),
-                decoration: const InputDecoration(
-                  labelText: 'Note (optionnel)',
-                  prefixIcon: Icon(Icons.note, color: AppTheme.primaryTeal),
-                  alignLabelWithHint: true,
-                ),
-              ),
-              const SizedBox(height: 30),
-
-              // Bouton sauvegarder
+              // Enregistrer les modifications
               SizedBox(
                 width: double.infinity,
-                height: 54,
+                height: 52,
                 child: ElevatedButton.icon(
                   onPressed: _save,
-                  icon: const Icon(Icons.check),
+                  icon: const Icon(Icons.save_outlined),
                   label: Text(
-                    'Mettre à jour',
-                    style: GoogleFonts.outfit(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _type == TransactionType.expense
-                        ? AppTheme.primaryTeal
-                        : AppTheme.income,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    'Enregistrer les modifications',
+                    style: AppTheme.labelLg(color: AppTheme.blancPur),
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 10),
+
+              // Supprimer la transaction
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: OutlinedButton.icon(
+                  onPressed: () => setState(() => _showDeleteConfirm = true),
+                  icon: const Icon(Icons.delete_outline_rounded,
+                      color: AppTheme.rougeAlerte, size: 18),
+                  label: Text(
+                    'Supprimer la transaction',
+                    style: AppTheme.labelLg(color: AppTheme.rougeAlerte),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: AppTheme.card(context),
+                    side: const BorderSide(color: AppTheme.rougeAlerte),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -296,35 +446,36 @@ class _EditTransactionScreenState extends State<EditTransactionScreen> {
     );
   }
 
-  Widget _buildTypeButton(
-    String label,
-    IconData icon,
-    TransactionType type,
-    Color color,
-  ) {
+  Widget _buildTypeTab({
+    required String label,
+    required IconData icon,
+    required TransactionType type,
+    required Color activeBg,
+  }) {
     final selected = _type == type;
     return GestureDetector(
       onTap: () => setState(() => _type = type),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 11),
         decoration: BoxDecoration(
-          color: selected ? color.withValues(alpha: 0.2) : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
+          color: selected ? activeBg : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon,
-                size: 20,
-                color: selected ? color : AppTheme.textMuted),
-            const SizedBox(width: 8),
+            Icon(
+              icon,
+              size: 18,
+              color: selected ? AppTheme.blancPur : AppTheme.textMuted(context),
+            ),
+            const SizedBox(width: 6),
             Text(
               label,
-              style: GoogleFonts.outfit(
-                fontSize: 14,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                color: selected ? color : AppTheme.textMuted,
+              style: AppTheme.labelLg(
+                color:
+                    selected ? AppTheme.blancPur : AppTheme.textMuted(context),
               ),
             ),
           ],

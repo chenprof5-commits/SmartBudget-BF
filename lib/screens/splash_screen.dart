@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
@@ -24,33 +23,32 @@ class _SplashScreenState extends State<SplashScreen>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1800),
+      duration: const Duration(milliseconds: 1400),
     );
 
-    _scaleAnimation = Tween<double>(begin: 0.5, end: 1.0).animate(
+    _scaleAnimation = Tween<double>(begin: 0.82, end: 1.0).animate(
       CurvedAnimation(
-          parent: _controller,
-          curve: const Interval(0.0, 0.6, curve: Curves.elasticOut)),
+        parent: _controller,
+        curve: const Interval(0.0, 0.65, curve: Curves.easeOutBack),
+      ),
     );
 
     _fadeAnimation = Tween<double>(begin: 0, end: 1).animate(
       CurvedAnimation(
-          parent: _controller,
-          curve: const Interval(0.3, 0.8, curve: Curves.easeIn)),
+        parent: _controller,
+        curve: const Interval(0.2, 0.85, curve: Curves.easeOut),
+      ),
     );
 
     _controller.forward();
 
-    // Différer l'initialisation après le premier frame pour éviter
-    // le notifyListeners() pendant la phase de build
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Future.wait([
-        Future.delayed(const Duration(milliseconds: 2500)),
+        Future.delayed(const Duration(milliseconds: 2200)),
         context.read<AuthService>().initialize(),
       ]).then((_) {
         if (mounted) widget.onComplete();
       }).catchError((Object e) {
-        // Si initialize() échoue (données corrompues), on continue quand même
         debugPrint('[SmartBudget] SplashScreen init error: $e');
         if (mounted) widget.onComplete();
       });
@@ -66,101 +64,110 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF0A1628),
-              AppTheme.bgDark,
-              Color(0xFF003333),
-            ],
-          ),
-        ),
-        child: Center(
+      backgroundColor: AppTheme.surface(context),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              // Pill statut hors-ligne en haut (Stitch)
+              FadeTransition(
+                opacity: _fadeAnimation,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: AppTheme.greenPillBg(context),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.cloud_done_outlined,
+                        size: 16,
+                        color: AppTheme.greenPillFg(context),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'MODE HORS LIGNE PRÊT',
+                        style: AppTheme.badgeSm(
+                          color: AppTheme.greenPillFg(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const Spacer(),
+
+              // Carte Logo centrale 144x144
               ScaleTransition(
                 scale: _scaleAnimation,
                 child: Container(
-                  width: 130,
-                  height: 130,
+                  width: 144,
+                  height: 144,
+                  padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(30),
+                    color: AppTheme.card(context),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+                    border: Border.all(color: AppTheme.border(context)),
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.primaryTeal.withValues(alpha: 0.5),
-                        blurRadius: 40,
-                        offset: const Offset(0, 12),
+                        color: AppTheme.encreExpresso.withValues(alpha: 0.06),
+                        blurRadius: 24,
+                        offset: const Offset(0, 10),
                       ),
                     ],
                   ),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(30),
+                    borderRadius: BorderRadius.circular(14),
                     child: Image.asset(
                       'images/SmartBudget bf logo.png',
-                      fit: BoxFit.cover,
+                      fit: BoxFit.contain,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 30),
+
+              const SizedBox(height: 28),
+
+              // Titre + Badge BF + Slogan
               FadeTransition(
                 opacity: _fadeAnimation,
                 child: Column(
                   children: [
+                    AppTheme.brandTitle(context, fontSize: 28),
+                    const SizedBox(height: 10),
                     Text(
-                      'SmartBudget BF',
-                      style: GoogleFonts.outfit(
-                        fontSize: 36,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        letterSpacing: 1,
+                      'Maîtrise ta bourse, chaque jour.',
+                      style: AppTheme.bodyLg(
+                        color: AppTheme.textMuted(context),
                       ),
+                      textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Gestion budgétaire intelligente',
-                      style: GoogleFonts.outfit(
-                        fontSize: 15,
-                        color: AppTheme.textSecondary,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryTeal.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: AppTheme.primaryTeal.withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Text(
-                        '🇧🇫 Pour étudiants burkinabè',
-                        style: GoogleFonts.outfit(
-                          fontSize: 12,
-                          color: AppTheme.primaryLight,
-                        ),
+                    const SizedBox(height: 36),
+                    const SizedBox(
+                      width: 26,
+                      height: 26,
+                      child: CircularProgressIndicator(
+                        color: AppTheme.vertBourse,
+                        strokeWidth: 2.6,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 60),
+
+              const Spacer(),
+
+              // Pied de page
               FadeTransition(
                 opacity: _fadeAnimation,
-                child: const SizedBox(
-                  width: 28,
-                  height: 28,
-                  child: CircularProgressIndicator(
-                    color: AppTheme.primaryTeal,
-                    strokeWidth: 2.5,
-                  ),
+                child: Text(
+                  'SmartBudget BF • Burkina Faso',
+                  style: AppTheme.bodySm(color: AppTheme.textMuted(context)),
                 ),
               ),
             ],

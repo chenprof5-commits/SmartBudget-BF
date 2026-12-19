@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
 import '../services/database_service.dart';
@@ -36,19 +35,6 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
       initialDate: _selectedDate,
       firstDate: DateTime(2024),
       lastDate: DateTime.now(),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.dark(
-              primary: AppTheme.primaryTeal,
-              onPrimary: Colors.white,
-              surface: AppTheme.bgCard,
-              onSurface: Colors.white,
-            ),
-          ),
-          child: child!,
-        );
-      },
     );
     if (date != null) setState(() => _selectedDate = date);
   }
@@ -78,189 +64,268 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
   @override
   Widget build(BuildContext context) {
     final isGiven = _type == LoanType.given;
-    final typeColor = isGiven ? AppTheme.warning : AppTheme.accent;
 
     return Scaffold(
-      backgroundColor: AppTheme.bgDark,
-      appBar: AppBar(
-        title: Text('Nouveau prêt / emprunt', style: GoogleFonts.outfit()),
-        backgroundColor: Colors.transparent,
+      backgroundColor: AppTheme.surface(context),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(64),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppTheme.surface(context),
+            border: Border(
+              bottom: BorderSide(color: AppTheme.border(context)),
+            ),
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: AppTheme.pageMargin, vertical: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  AppTheme.iconBoxButton(
+                    context: context,
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: 'Retour',
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  Text(
+                    'Nouveau prêt / dette',
+                    style: AppTheme.headlineMd(
+                      color: AppTheme.textPrimary(context),
+                    ),
+                  ),
+                  const SizedBox(width: 40),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(
+          AppTheme.pageMargin,
+          AppTheme.pageMargin,
+          AppTheme.pageMargin,
+          32,
+        ),
         child: Form(
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Type toggle
+              // Type Switcher (J'ai prêté / J'ai emprunté)
               Container(
                 padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: AppTheme.bgCardLight,
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                decoration: AppTheme.cardDecoration(context),
                 child: Row(
                   children: [
                     Expanded(
-                      child: _buildTypeButton(
-                        'J\'ai prêté',
-                        Icons.call_made,
-                        LoanType.given,
-                        AppTheme.warning,
+                      child: _buildTypeTab(
+                        label: 'J\'ai prêté',
+                        icon: Icons.call_made_rounded,
+                        type: LoanType.given,
                       ),
                     ),
+                    const SizedBox(width: 4),
                     Expanded(
-                      child: _buildTypeButton(
-                        'J\'ai emprunté',
-                        Icons.call_received,
-                        LoanType.received,
-                        AppTheme.accent,
+                      child: _buildTypeTab(
+                        label: 'J\'ai emprunté',
+                        icon: Icons.call_received_rounded,
+                        type: LoanType.received,
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 20),
-
-              // Info banner
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: typeColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: typeColor.withValues(alpha: 0.3)),
-                ),
-                child: Row(
-                  children: [
-                    Icon(isGiven ? Icons.call_made : Icons.call_received,
-                        color: typeColor, size: 18),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        isGiven
-                            ? 'Vous avez prêté de l\'argent à quelqu\'un'
-                            : 'Quelqu\'un vous a prêté de l\'argent',
-                        style: GoogleFonts.outfit(
-                            fontSize: 13, color: AppTheme.textSecondary),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Amount
-              Text(
-                'Montant (FCFA)',
-                style: GoogleFonts.outfit(
-                    fontSize: 14, color: AppTheme.textSecondary),
               ),
               const SizedBox(height: 8),
-              TextFormField(
-                controller: _amountController,
-                keyboardType: TextInputType.number,
-                style: GoogleFonts.outfit(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white),
-                decoration: InputDecoration(
-                  hintText: '0',
-                  hintStyle: GoogleFonts.outfit(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.textMuted),
-                  suffixText: 'FCFA',
-                  suffixStyle:
-                      GoogleFonts.outfit(fontSize: 16, color: AppTheme.textMuted),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  isGiven
+                      ? 'Tu as prêté de l\'argent à quelqu\'un qui devra te rembourser.'
+                      : 'Quelqu\'un t\'a prêté de l\'argent que tu devras rembourser.',
+                  style: AppTheme.bodySm(color: AppTheme.textMuted(context)),
                 ),
-                validator: (v) {
-                  if (v == null || v.isEmpty) return 'Montant requis';
-                  final n = v.replaceAll(',', '.').replaceAll(' ', '');
-                  if (double.tryParse(n) == null) return 'Montant invalide';
-                  return null;
-                },
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
 
-              // Person name
-              TextFormField(
-                controller: _personController,
-                style: GoogleFonts.outfit(color: Colors.white),
-                decoration: InputDecoration(
-                  labelText: isGiven ? 'Prêté à (nom)' : 'Emprunté auprès de (nom)',
-                  prefixIcon:
-                      const Icon(Icons.person_outline, color: AppTheme.primaryTeal),
-                ),
-                validator: (v) =>
-                    v == null || v.isEmpty ? 'Nom requis' : null,
-              ),
-              const SizedBox(height: 20),
-
-              // Date
-              GestureDetector(
-                onTap: _pickDate,
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppTheme.bgCardLight,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.calendar_today,
-                          color: AppTheme.primaryTeal),
-                      const SizedBox(width: 12),
-                      Text(
-                        DateFormat('dd MMMM yyyy', 'fr_FR')
-                            .format(_selectedDate),
-                        style: GoogleFonts.outfit(
-                            fontSize: 15, color: Colors.white),
+              // Carte Montant
+              Container(
+                padding: const EdgeInsets.all(AppTheme.cardPadding),
+                decoration: AppTheme.cardDecoration(context),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Montant',
+                      style: AppTheme.labelMd(
+                        color: AppTheme.textMuted(context),
                       ),
-                      const Spacer(),
-                      const Icon(Icons.chevron_right, color: AppTheme.textMuted),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: TextFormField(
+                            controller: _amountController,
+                            keyboardType: TextInputType.number,
+                            style: AppTheme.displayLgMobile(
+                              color: AppTheme.textPrimary(context),
+                            ),
+                            decoration: InputDecoration(
+                              hintText: '0',
+                              hintStyle: AppTheme.displayLgMobile(
+                                color: AppTheme.textMuted(context)
+                                    .withValues(alpha: 0.45),
+                              ),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              filled: false,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                            validator: (v) {
+                              if (v == null || v.trim().isEmpty) {
+                                return 'Montant requis';
+                              }
+                              final n =
+                                  v.replaceAll(',', '.').replaceAll(' ', '');
+                              final parsed = double.tryParse(n);
+                              if (parsed == null || parsed <= 0) {
+                                return 'Montant invalide';
+                              }
+                              return null;
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: AppTheme.cardLow(context),
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusSm),
+                          ),
+                          child: Text(
+                            'FCFA',
+                            style: AppTheme.labelMd(
+                              color: AppTheme.textMuted(context),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Carte Personne, Date & Note
+              Container(
+                padding: const EdgeInsets.all(AppTheme.cardPadding),
+                decoration: AppTheme.cardDecoration(context),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Personne concernée',
+                      style: AppTheme.labelMd(
+                          color: AppTheme.textPrimary(context)),
+                    ),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: _personController,
+                      textCapitalization: TextCapitalization.words,
+                      style:
+                          AppTheme.bodyMd(color: AppTheme.textPrimary(context)),
+                      decoration: const InputDecoration(
+                        hintText: 'Ex. : Aminata Kaboré',
+                        prefixIcon: Icon(Icons.person_outline_rounded,
+                            color: AppTheme.vertBourse, size: 20),
+                      ),
+                      validator: (v) =>
+                          v == null || v.trim().isEmpty ? 'Nom requis' : null,
+                    ),
+                    const SizedBox(height: 14),
+
+                    Text(
+                      'Date',
+                      style: AppTheme.labelMd(
+                          color: AppTheme.textPrimary(context)),
+                    ),
+                    const SizedBox(height: 6),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                      onTap: _pickDate,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 14),
+                        decoration: BoxDecoration(
+                          color: AppTheme.surface(context),
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusMd),
+                          border: Border.all(color: AppTheme.border(context)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.calendar_today_outlined,
+                                color: AppTheme.vertBourse, size: 18),
+                            const SizedBox(width: 10),
+                            Text(
+                              DateFormat('dd MMMM yyyy', 'fr_FR')
+                                  .format(_selectedDate),
+                              style: AppTheme.bodyMd(
+                                color: AppTheme.textPrimary(context),
+                                tabular: true,
+                              ),
+                            ),
+                            const Spacer(),
+                            Icon(Icons.chevron_right_rounded,
+                                color: AppTheme.textMuted(context), size: 20),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+
+                    Text(
+                      'Note (optionnel)',
+                      style: AppTheme.labelMd(
+                          color: AppTheme.textPrimary(context)),
+                    ),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: _noteController,
+                      maxLines: 2,
+                      textCapitalization: TextCapitalization.sentences,
+                      style:
+                          AppTheme.bodyMd(color: AppTheme.textPrimary(context)),
+                      decoration: const InputDecoration(
+                        hintText: 'Ex. : Dépannage ticket resto ou transport...',
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 20),
 
-              // Note
-              TextFormField(
-                controller: _noteController,
-                maxLines: 2,
-                style: GoogleFonts.outfit(color: Colors.white),
-                decoration: const InputDecoration(
-                  labelText: 'Note (optionnel)',
-                  prefixIcon:
-                      Icon(Icons.note, color: AppTheme.primaryTeal),
-                  alignLabelWithHint: true,
-                ),
-              ),
-              const SizedBox(height: 30),
-
-              // Save button
+              // Bouton Enregistrer
               SizedBox(
                 width: double.infinity,
-                height: 54,
+                height: 52,
                 child: ElevatedButton.icon(
                   onPressed: _save,
-                  icon: const Icon(Icons.check),
+                  icon: const Icon(Icons.check_rounded),
                   label: Text(
-                    isGiven ? 'Enregistrer le prêt' : 'Enregistrer l\'emprunt',
-                    style: GoogleFonts.outfit(
-                        fontSize: 16, fontWeight: FontWeight.w600),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: typeColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    isGiven ? 'Enregistrer le prêt' : 'Enregistrer la dette',
+                    style: AppTheme.labelLg(color: AppTheme.blancPur),
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
             ],
           ),
         ),
@@ -268,29 +333,35 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
     );
   }
 
-  Widget _buildTypeButton(
-      String label, IconData icon, LoanType type, Color color) {
+  Widget _buildTypeTab({
+    required String label,
+    required IconData icon,
+    required LoanType type,
+  }) {
     final selected = _type == type;
     return GestureDetector(
       onTap: () => setState(() => _type = type),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 11),
         decoration: BoxDecoration(
-          color: selected ? color.withValues(alpha: 0.2) : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
+          color: selected ? AppTheme.vertBourse : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 20, color: selected ? color : AppTheme.textMuted),
-            const SizedBox(width: 8),
+            Icon(
+              icon,
+              size: 18,
+              color: selected ? AppTheme.blancPur : AppTheme.textMuted(context),
+            ),
+            const SizedBox(width: 6),
             Text(
               label,
-              style: GoogleFonts.outfit(
-                fontSize: 14,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                color: selected ? color : AppTheme.textMuted,
+              style: AppTheme.labelLg(
+                color:
+                    selected ? AppTheme.blancPur : AppTheme.textMuted(context),
               ),
             ),
           ],

@@ -1,161 +1,209 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
 import '../services/database_service.dart';
 import '../models/goal_model.dart';
 import 'add_goal_screen.dart';
 
-class GoalsScreen extends StatelessWidget {
+class GoalsScreen extends StatefulWidget {
   final DatabaseService db;
   const GoalsScreen({super.key, required this.db});
 
   @override
+  State<GoalsScreen> createState() => _GoalsScreenState();
+}
+
+class _GoalsScreenState extends State<GoalsScreen> {
+  String _filter = 'all'; // all | active | completed
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: db,
+      listenable: widget.db,
       builder: (context, _) {
-        final goals = db.goals;
+        final goals = widget.db.goals;
         final activeGoals = goals.where((g) => !g.isCompleted).toList();
         final completedGoals = goals.where((g) => g.isCompleted).toList();
         final f = NumberFormat('#,###', 'fr_FR');
 
-        return goals.isEmpty
-            ? _buildEmptyState(context)
-            : SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                physics: const AlwaysScrollableScrollPhysics(),
+        final displayedGoals = _filter == 'active'
+            ? activeGoals
+            : _filter == 'completed'
+                ? completedGoals
+                : goals;
+
+        if (goals.isEmpty) {
+          return _buildEmptyState(context);
+        }
+
+        final totalSaved = goals.fold(0.0, (s, g) => s + g.currentAmount);
+
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppTheme.pageMargin,
+            AppTheme.pageMargin,
+            AppTheme.pageMargin,
+            96,
+          ),
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // En-tête
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    'Objectifs d\'épargne',
+                    style: AppTheme.headlineLg(
+                      color: AppTheme.textPrimary(context),
+                    ),
+                  ),
+                  Text(
+                    '${goals.length} objectif${goals.length > 1 ? 's' : ''}',
+                    style: AppTheme.bodySm(
+                      color: AppTheme.textMuted(context),
+                      tabular: true,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+
+              // Carte Hero Vert Bourse — Épargne totale
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: AppTheme.heroCardDecoration(),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Stats header
-                    if (activeGoals.isNotEmpty) ...[
-                      _buildStatsHeader(activeGoals, f),
-                      const SizedBox(height: 20),
-                    ],
-
-                    // Active goals
-                    if (activeGoals.isNotEmpty) ...[
-                      Text(
-                        'Objectifs en cours',
-                        style: GoogleFonts.outfit(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ...activeGoals.map(
-                        (g) => _GoalCard(goal: g, db: db, f: f),
-                      ),
-                    ],
-
-                    // Completed goals
-                    if (completedGoals.isNotEmpty) ...[
-                      const SizedBox(height: 24),
-                      Text(
-                        'Objectifs atteints ✅',
-                        style: GoogleFonts.outfit(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.income,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ...completedGoals.map(
-                        (g) => _GoalCard(goal: g, db: db, f: f, completed: true),
-                      ),
-                    ],
-
-                    // Add goal button
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: ElevatedButton.icon(
-                        onPressed: () => _openAddGoal(context),
-                        icon: const Icon(Icons.add, color: Colors.white),
-                        label: Text(
-                          'Nouvel objectif',
-                          style: GoogleFonts.outfit(
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                          ),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.primaryTeal,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
+                    Text(
+                      'Épargne totale mise de côté',
+                      style: AppTheme.labelMd(
+                        color: AppTheme.blancPur.withValues(alpha: 0.85),
                       ),
                     ),
-                    const SizedBox(height: 30),
+                    const SizedBox(height: 8),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '${f.format(totalSaved)} FCFA',
+                        style: AppTheme.displayLg(color: AppTheme.blancPur),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      completedGoals.isNotEmpty
+                          ? 'Bravo ! Tu as déjà atteint ${completedGoals.length} objectif${completedGoals.length > 1 ? 's' : ''}.'
+                          : 'Chaque petit versement te rapproche de tes projets.',
+                      style: AppTheme.bodySm(
+                        color: AppTheme.blancPur.withValues(alpha: 0.88),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _heroPill(
+                          '${activeGoals.length} en cours',
+                          Icons.timelapse_rounded,
+                        ),
+                        _heroPill(
+                          '${completedGoals.length} atteint${completedGoals.length > 1 ? 's' : ''}',
+                          Icons.check_circle_outline_rounded,
+                        ),
+                      ],
+                    ),
                   ],
                 ),
-              );
+              ),
+              const SizedBox(height: 14),
+
+              // Pills de filtres
+              Row(
+                children: [
+                  _buildFilterPill('Tout', 'all'),
+                  const SizedBox(width: 8),
+                  _buildFilterPill('En cours', 'active'),
+                  const SizedBox(width: 8),
+                  _buildFilterPill('Atteints', 'completed'),
+                ],
+              ),
+              const SizedBox(height: 14),
+
+              if (displayedGoals.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: AppTheme.cardDecoration(context),
+                  child: Text(
+                    'Aucun objectif dans cette catégorie.',
+                    style: AppTheme.bodyMd(color: AppTheme.textMuted(context)),
+                    textAlign: TextAlign.center,
+                  ),
+                )
+              else
+                ...displayedGoals.map(
+                  (g) => _GoalCard(
+                    goal: g,
+                    db: widget.db,
+                    f: f,
+                    completed: g.isCompleted,
+                  ),
+                ),
+            ],
+          ),
+        );
       },
     );
   }
 
-  Widget _buildStatsHeader(List<GoalModel> active, NumberFormat f) {
-    final totalTarget = active.fold(0.0, (s, g) => s + g.targetAmount);
-    final totalSaved = active.fold(0.0, (s, g) => s + g.currentAmount);
-    final overallPct = totalTarget > 0 ? (totalSaved / totalTarget * 100).clamp(0, 100) : 0.0;
-
+  Widget _heroPill(String text, IconData icon) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF1A3040), Color(0xFF0D2137)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.primaryTeal.withValues(alpha: 0.3)),
+        color: AppTheme.vertProfond,
+        borderRadius: BorderRadius.circular(999),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              const Icon(Icons.track_changes, color: AppTheme.primaryTeal, size: 20),
-              const SizedBox(width: 8),
-              Text(
-                '${active.length} objectif${active.length > 1 ? 's' : ''} actif${active.length > 1 ? 's' : ''}',
-                style: GoogleFonts.outfit(fontSize: 13, color: AppTheme.textMuted),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
+          Icon(icon, size: 14, color: AppTheme.blancPur),
+          const SizedBox(width: 5),
           Text(
-            '${f.format(totalSaved)} FCFA',
-            style: GoogleFonts.outfit(
-              fontSize: 28,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
-            ),
-          ),
-          Text(
-            'épargnés sur ${f.format(totalTarget)} FCFA au total',
-            style: GoogleFonts.outfit(fontSize: 13, color: AppTheme.textSecondary),
-          ),
-          const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: overallPct / 100,
-              minHeight: 8,
-              backgroundColor: Colors.white.withValues(alpha: 0.1),
-              valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.primaryTeal),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            '${overallPct.toStringAsFixed(0)}% de progression globale',
-            style: GoogleFonts.outfit(fontSize: 11, color: AppTheme.textMuted),
+            text,
+            style: AppTheme.labelMd(color: AppTheme.blancPur, tabular: true),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildFilterPill(String label, String key) {
+    final selected = _filter == key;
+    return GestureDetector(
+      onTap: () => setState(() => _filter = key),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? AppTheme.vertBourse : AppTheme.card(context),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected ? AppTheme.vertBourse : AppTheme.border(context),
+          ),
+        ),
+        child: Text(
+          label,
+          style: AppTheme.labelMd(
+            color: selected ? AppTheme.blancPur : AppTheme.textMuted(context),
+          ),
+        ),
       ),
     );
   }
@@ -168,55 +216,42 @@ class GoalsScreen extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: AppTheme.bgCardLight,
-                borderRadius: BorderRadius.circular(24),
+              width: 76,
+              height: 76,
+              decoration: AppTheme.cardDecoration(
+                context,
+                radius: AppTheme.radiusXl,
               ),
-              child: const Icon(Icons.flag_outlined,
-                  size: 40, color: AppTheme.textMuted),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'Aucun objectif',
-              style: GoogleFonts.outfit(
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
+              child: const Icon(
+                Icons.savings_outlined,
+                size: 36,
+                color: AppTheme.vertBourse,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 18),
             Text(
-              'Fixez-vous un objectif d\'épargne\net suivez votre progression !',
-              style: GoogleFonts.outfit(
-                fontSize: 14,
-                color: AppTheme.textSecondary,
-                height: 1.5,
-              ),
+              'Aucun objectif d\'épargne',
+              style: AppTheme.headlineMd(color: AppTheme.textPrimary(context)),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Fixe-toi un projet concret (ordinateur, téléphone, frais scolaires...) et suis ton avancée pas à pas.',
+              style: AppTheme.bodyMd(color: AppTheme.textMuted(context)),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 22),
             ElevatedButton.icon(
-              onPressed: () => _openAddGoal(context),
-              icon: const Icon(Icons.add),
-              label: Text('Créer un objectif', style: GoogleFonts.outfit(fontWeight: FontWeight.w600)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primaryTeal,
-                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => AddGoalScreen(db: widget.db)),
               ),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Créer un objectif'),
             ),
           ],
         ),
       ),
-    );
-  }
-
-  Future<void> _openAddGoal(BuildContext context) async {
-    await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(builder: (_) => AddGoalScreen(db: db)),
     );
   }
 }
@@ -236,53 +271,33 @@ class _GoalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pct = goal.progressPercent;
-    final daysLeft = goal.deadline.difference(DateTime.now()).inDays;
+    final pct = goal.progressPercent.clamp(0.0, 100.0);
     final isOverdue = goal.isOverdue;
-
-    Color progressColor = AppTheme.primaryTeal;
-    if (pct >= 100) progressColor = AppTheme.income;
-    else if (isOverdue) progressColor = AppTheme.danger;
-    else if (pct >= 70) progressColor = AppTheme.income;
-    else if (pct >= 40) progressColor = AppTheme.warning;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.bgCard.withValues(alpha: 0.8),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: completed
-              ? AppTheme.income.withValues(alpha: 0.3)
-              : Colors.white.withValues(alpha: 0.07),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.15),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.all(AppTheme.cardPadding),
+      decoration: AppTheme.cardDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Title row
           Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
-                  color: (completed ? AppTheme.income : AppTheme.primaryTeal)
-                      .withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(12),
+                  color: completed
+                      ? AppTheme.greenPillBg(context)
+                      : AppTheme.ocrePillBg(context),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                 ),
                 child: Icon(
-                  completed ? Icons.check_circle : Icons.flag,
-                  color: completed ? AppTheme.income : AppTheme.primaryTeal,
-                  size: 20,
+                  completed ? Icons.check_circle_rounded : Icons.savings_outlined,
+                  color: completed
+                      ? AppTheme.greenPillFg(context)
+                      : AppTheme.ocrePillFg(context),
+                  size: 22,
                 ),
               ),
               const SizedBox(width: 12),
@@ -292,111 +307,131 @@ class _GoalCard extends StatelessWidget {
                   children: [
                     Text(
                       goal.title,
-                      style: GoogleFonts.outfit(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                      style: AppTheme.titleMd(
+                          color: AppTheme.textPrimary(context)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      completed
+                          ? 'Objectif atteint'
+                          : isOverdue
+                              ? 'Échéance dépassée (${DateFormat('dd MMM yyyy', 'fr_FR').format(goal.deadline)})'
+                              : 'Échéance : ${DateFormat('dd MMM yyyy', 'fr_FR').format(goal.deadline)}',
+                      style: AppTheme.bodySm(
+                        color: isOverdue && !completed
+                            ? AppTheme.rougeAlerte
+                            : AppTheme.textMuted(context),
                       ),
                     ),
-                    if (!completed)
-                      Text(
-                        isOverdue
-                            ? '⚠️ Délai dépassé'
-                            : daysLeft == 0
-                                ? '⏰ Aujourd\'hui !'
-                                : '📅 ${daysLeft}j restants — ${DateFormat('dd/MM/yy').format(goal.deadline)}',
-                        style: GoogleFonts.outfit(
-                          fontSize: 11,
-                          color: isOverdue
-                              ? AppTheme.danger
-                              : AppTheme.textMuted,
-                        ),
-                      ),
                   ],
                 ),
               ),
-              // Delete button
-              if (!completed)
-                GestureDetector(
-                  onTap: () => _confirmDelete(context),
-                  child: const Icon(Icons.delete_outline,
-                      color: AppTheme.textMuted, size: 18),
+              const SizedBox(width: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: completed
+                      ? AppTheme.greenPillBg(context)
+                      : AppTheme.ocrePillBg(context),
+                  borderRadius: BorderRadius.circular(999),
                 ),
+                child: Text(
+                  completed ? 'Atteint' : '${pct.toStringAsFixed(0)} %',
+                  style: AppTheme.labelMd(
+                    color: completed
+                        ? AppTheme.greenPillFg(context)
+                        : AppTheme.ocrePillFg(context),
+                    tabular: true,
+                  ),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 14),
 
-          // Amounts
+          // Barre de progression
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: pct / 100,
+              minHeight: 8,
+              backgroundColor: AppTheme.cardLow(context),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                isOverdue && !completed
+                    ? AppTheme.rougeAlerte
+                    : AppTheme.vertBourse,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // Montants
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 '${f.format(goal.currentAmount)} FCFA',
-                style: GoogleFonts.outfit(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: progressColor,
+                style: AppTheme.titleMd(
+                  color: AppTheme.vertBourse,
+                  tabular: true,
                 ),
               ),
               Text(
-                '/ ${f.format(goal.targetAmount)} FCFA',
-                style: GoogleFonts.outfit(
-                  fontSize: 13,
-                  color: AppTheme.textSecondary,
+                'sur ${f.format(goal.targetAmount)} FCFA',
+                style: AppTheme.bodySm(
+                  color: AppTheme.textMuted(context),
+                  tabular: true,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
 
-          // Progress bar
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: pct / 100,
-              minHeight: 8,
-              backgroundColor: Colors.white.withValues(alpha: 0.1),
-              valueColor: AlwaysStoppedAnimation<Color>(progressColor),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '${pct.toStringAsFixed(0)}% accompli',
-                style: GoogleFonts.outfit(fontSize: 11, color: AppTheme.textMuted),
-              ),
-              if (!completed)
-                Text(
-                  'Reste: ${f.format(goal.remaining)} FCFA',
-                  style: GoogleFonts.outfit(fontSize: 11, color: AppTheme.textMuted),
-                ),
-            ],
-          ),
-
-          // Add amount button
           if (!completed) ...[
             const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => _addAmount(context),
-                icon: const Icon(Icons.add, size: 16, color: AppTheme.primaryTeal),
-                label: Text(
-                  'Ajouter une épargne',
-                  style: GoogleFonts.outfit(
-                    fontSize: 13,
-                    color: AppTheme.primaryTeal,
-                    fontWeight: FontWeight.w500,
+            Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                    onTap: () => _addAmount(context),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      decoration: BoxDecoration(
+                        color: AppTheme.greenPillBg(context),
+                        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.add_rounded,
+                            size: 18,
+                            color: AppTheme.greenPillFg(context),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Ajouter une épargne',
+                            style: AppTheme.labelLg(
+                              color: AppTheme.greenPillFg(context),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: AppTheme.primaryTeal.withValues(alpha: 0.5)),
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                const SizedBox(width: 8),
+                AppTheme.iconBoxButton(
+                  context: context,
+                  icon: Icons.delete_outline_rounded,
+                  tooltip: 'Supprimer',
+                  iconColor: AppTheme.rougeAlerte,
+                  onTap: () => _confirmDelete(context),
                 ),
-              ),
+              ],
             ),
           ],
         ],
@@ -409,29 +444,28 @@ class _GoalCard extends StatelessWidget {
     final result = await showDialog<double>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.bgCard,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Ajouter à l\'épargne',
-            style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.w600)),
+        title: Text(
+          'Ajouter à l\'épargne',
+          style: AppTheme.titleMd(color: AppTheme.textPrimary(context)),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Combien avez-vous mis de côté pour\n"${goal.title}" ?',
-              style: GoogleFonts.outfit(color: AppTheme.textSecondary, fontSize: 13),
-              textAlign: TextAlign.center,
+              'Combien as-tu mis de côté pour « ${goal.title} » ?',
+              style: AppTheme.bodyMd(color: AppTheme.textMuted(context)),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             TextField(
               controller: ctrl,
               keyboardType: TextInputType.number,
               autofocus: true,
-              style: GoogleFonts.outfit(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
+              style: AppTheme.headlineMd(color: AppTheme.textPrimary(context)),
               decoration: InputDecoration(
                 hintText: '0',
-                hintStyle: GoogleFonts.outfit(color: AppTheme.textMuted, fontSize: 20),
                 suffixText: 'FCFA',
-                suffixStyle: GoogleFonts.outfit(color: AppTheme.textMuted),
+                suffixStyle:
+                    AppTheme.labelMd(color: AppTheme.textMuted(context)),
               ),
             ),
           ],
@@ -439,33 +473,33 @@ class _GoalCard extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('Annuler', style: GoogleFonts.outfit(color: AppTheme.textMuted)),
+            child: Text(
+              'Annuler',
+              style: AppTheme.labelLg(color: AppTheme.textMuted(context)),
+            ),
           ),
           ElevatedButton(
             onPressed: () {
-              final v = double.tryParse(ctrl.text.replaceAll(',', '.'));
+              final v = double.tryParse(
+                  ctrl.text.replaceAll(',', '.').replaceAll(' ', ''));
               if (v != null && v > 0) Navigator.pop(ctx, v);
             },
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryTeal),
-            child: Text('Confirmer', style: GoogleFonts.outfit(fontWeight: FontWeight.w600)),
+            child: const Text('Confirmer'),
           ),
         ],
       ),
     );
+    ctrl.dispose();
+
     if (result != null) {
       await db.addAmountToGoal(goal.id, result);
       if (context.mounted) {
         final newPct = (goal.currentAmount + result) / goal.targetAmount * 100;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              newPct >= 100 ? '🎉 Objectif atteint !' : '✓ ${f.format(result)} FCFA ajoutés',
-              style: GoogleFonts.outfit(),
-            ),
-            backgroundColor: newPct >= 100 ? AppTheme.income : AppTheme.primaryTeal,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          ),
+        AppTheme.showSnackBar(
+          context,
+          newPct >= 100
+              ? 'Bravo ! Objectif « ${goal.title} » atteint !'
+              : '${f.format(result)} FCFA ajoutés à ton épargne',
         );
       }
     }
@@ -475,18 +509,28 @@ class _GoalCard extends StatelessWidget {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.bgCard,
-        title: Text('Supprimer', style: GoogleFonts.outfit(color: Colors.white)),
-        content: Text('Supprimer l\'objectif "${goal.title}" ?',
-            style: GoogleFonts.outfit(color: AppTheme.textSecondary)),
+        title: Text(
+          'Supprimer l\'objectif ?',
+          style: AppTheme.titleMd(color: AppTheme.textPrimary(context)),
+        ),
+        content: Text(
+          'Supprimer définitivement « ${goal.title} » ?',
+          style: AppTheme.bodyMd(color: AppTheme.textMuted(context)),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Annuler', style: GoogleFonts.outfit(color: AppTheme.textMuted)),
+            child: Text(
+              'Annuler',
+              style: AppTheme.labelLg(color: AppTheme.textMuted(context)),
+            ),
           ),
-          TextButton(
+          ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Supprimer', style: GoogleFonts.outfit(color: AppTheme.danger)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.rougeAlerte,
+            ),
+            child: const Text('Supprimer'),
           ),
         ],
       ),

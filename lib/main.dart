@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -19,13 +20,7 @@ const String _kDataVersion = 'v2.0';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
-  //await FirebaseAppCheck.instance.activate(
-    //androidProvider: kDebugMode
-      //  ? AndroidProvider.debug
-       // : AndroidProvider.playIntegrity,
- // );
 
-  // 🔑 TEMPORAIRE — récupère le token debug
   if (kDebugMode) {
     try {
       final token = await FirebaseAppCheck.instance.getToken(true);
@@ -35,21 +30,28 @@ void main() async {
     }
   }
 
-  // Migration : efface les données de l'ancienne version si nécessaire
-  // Migration : efface les données de l'ancienne version si nécessaire
   await _migrateDataIfNeeded();
   await initializeDateFormatting('fr_FR', null);
+
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.dark,
+      systemNavigationBarColor: AppTheme.cremePapier,
+      systemNavigationBarIconBrightness: Brightness.dark,
+    ),
+  );
+
   runApp(const SmartBudgetApp());
 }
 
-/// Efface le SharedPreferences si la version stockée ne correspond pas
-/// à [_kDataVersion]. Permet de repartir proprement après une refonte.
 Future<void> _migrateDataIfNeeded() async {
   try {
     final prefs = await SharedPreferences.getInstance();
     final stored = prefs.getString('app_data_version');
     if (stored != _kDataVersion) {
-      debugPrint('[SmartBudget] Migration $stored → $_kDataVersion : effacement des données');
+      debugPrint(
+          '[SmartBudget] Migration $stored → $_kDataVersion : effacement des données');
       await prefs.clear();
       await prefs.setString('app_data_version', _kDataVersion);
     }
@@ -65,15 +67,22 @@ class SmartBudgetApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider<ThemeProvider>(create: (_) => ThemeProvider()),
         ChangeNotifierProvider<AuthService>(create: (_) => AuthService()),
         ChangeNotifierProvider<DatabaseService>(
             create: (_) => DatabaseService()),
       ],
-      child: MaterialApp(
-        title: 'SmartBudget BF',
-        theme: AppTheme.darkTheme,
-        debugShowCheckedModeBanner: false,
-        home: const AppNavigator(),
+      child: Consumer<ThemeProvider>(
+        builder: (context, themeProvider, _) {
+          return MaterialApp(
+            title: 'SmartBudget BF',
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: themeProvider.themeMode,
+            debugShowCheckedModeBanner: false,
+            home: const AppNavigator(),
+          );
+        },
       ),
     );
   }
@@ -90,7 +99,6 @@ enum AppScreen { splash, login, register, home }
 
 class _AppNavigatorState extends State<AppNavigator> {
   AppScreen _currentScreen = AppScreen.splash;
-  // Références stockées une seule fois — évite context.read() dans build()
   late AuthService _auth;
   late DatabaseService _db;
 
@@ -100,8 +108,6 @@ class _AppNavigatorState extends State<AppNavigator> {
     _auth = context.read<AuthService>();
     _db = context.read<DatabaseService>();
   }
-
-  // ──── Chargement données après authentification ────
 
   Future<void> _loadUserData() async {
     try {
@@ -124,7 +130,6 @@ class _AppNavigatorState extends State<AppNavigator> {
   void _onSplashComplete() {
     final auth = context.read<AuthService>();
     if (auth.isLoggedIn) {
-      // FIX : try-catch explicite pour éviter l'écran noir en cas d'erreur
       _loadUserData().then((_) {
         if (mounted) setState(() => _currentScreen = AppScreen.home);
       }).catchError((Object e) {
@@ -150,7 +155,7 @@ class _AppNavigatorState extends State<AppNavigator> {
   @override
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 400),
+      duration: const Duration(milliseconds: 350),
       transitionBuilder: (child, animation) {
         return FadeTransition(opacity: animation, child: child);
       },
@@ -178,8 +183,7 @@ class _AppNavigatorState extends State<AppNavigator> {
           key: const ValueKey('register'),
           authService: _auth,
           onRegisterSuccess: _onLoginSuccess,
-          onGoToLogin: () =>
-              setState(() => _currentScreen = AppScreen.login),
+          onGoToLogin: () => setState(() => _currentScreen = AppScreen.login),
         );
       case AppScreen.home:
         return HomeScreen(

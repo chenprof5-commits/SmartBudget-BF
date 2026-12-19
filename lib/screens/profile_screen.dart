@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../services/database_service.dart';
 import '../services/auth_service.dart';
@@ -43,9 +43,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.dispose();
   }
 
+  String _initials(String? name) {
+    if (name == null || name.trim().isEmpty) return '?';
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return (parts.first[0] + parts.last[0]).toUpperCase();
+  }
+
   Future<void> _saveBudget() async {
-    final budget = double.tryParse(_budgetController.text);
-    final threshold = double.tryParse(_thresholdController.text);
+    final budget = double.tryParse(
+      _budgetController.text.replaceAll(' ', '').replaceAll(',', '.'),
+    );
+    final threshold = double.tryParse(
+      _thresholdController.text.replaceAll(' ', '').replaceAll(',', '.'),
+    );
     if (budget != null && budget > 0) {
       await widget.db.updateBudget(budget);
     }
@@ -56,209 +67,359 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await widget.authService.updateUser(widget.db.currentUser!);
     }
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Paramètres mis à jour', style: GoogleFonts.outfit()),
-          backgroundColor: AppTheme.primaryTeal,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-      );
+      AppTheme.showSnackBar(context, 'Paramètres enregistrés');
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = context.watch<ThemeProvider>();
+
     return ListenableBuilder(
       listenable: widget.db,
       builder: (context, _) {
         final user = widget.db.currentUser;
         final f = NumberFormat('#,###', 'fr_FR');
         final now = DateTime.now();
-        final totalExpenses = widget.db.getTotalExpensesForMonth(now.year, now.month);
-        final totalIncome = widget.db.getTotalIncomeForMonth(now.year, now.month);
+        final totalExpenses =
+            widget.db.getTotalExpensesForMonth(now.year, now.month);
+        final totalIncome =
+            widget.db.getTotalIncomeForMonth(now.year, now.month);
         final txCount = widget.db.transactions.length;
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(
+            AppTheme.pageMargin,
+            AppTheme.pageMargin,
+            AppTheme.pageMargin,
+            96,
+          ),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Avatar
+              Text(
+                'Paramètres du compte',
+                style:
+                    AppTheme.headlineLg(color: AppTheme.textPrimary(context)),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Gère ton budget, tes préférences et tes catégories.',
+                style: AppTheme.bodySm(color: AppTheme.textMuted(context)),
+              ),
+              const SizedBox(height: 16),
+
+              // Carte Identité
               Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  gradient: AppTheme.accentGradient,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.primaryTeal.withValues(alpha: 0.3),
-                      blurRadius: 20,
-                      offset: const Offset(0, 6),
+                padding: const EdgeInsets.all(AppTheme.cardPadding),
+                decoration: AppTheme.cardDecoration(context),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: AppTheme.vertBourse,
+                        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                      ),
+                      child: Center(
+                        child: Text(
+                          _initials(user?.name),
+                          style: AppTheme.headlineMd(color: AppTheme.blancPur),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            user?.name ?? 'Étudiant',
+                            style: AppTheme.titleMd(
+                              color: AppTheme.textPrimary(context),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            user?.email ?? '',
+                            style: AppTheme.bodySm(
+                              color: AppTheme.textMuted(context),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 9, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: AppTheme.greenPillBg(context),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              'ÉTUDIANT',
+                              style: AppTheme.badgeSm(
+                                color: AppTheme.greenPillFg(context),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
-                child: Center(
-                  child: Text(
-                    user?.name.isNotEmpty == true
-                        ? user!.name[0].toUpperCase()
-                        : '?',
-                    style: GoogleFonts.outfit(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
               ),
-              const SizedBox(height: 14),
-              Text(
-                user?.name ?? 'Utilisateur',
-                style: GoogleFonts.outfit(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                ),
-              ),
-              Text(
-                user?.email ?? '',
-                style: GoogleFonts.outfit(
-                  fontSize: 14,
-                  color: AppTheme.textMuted,
-                ),
-              ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 12),
 
-              // Stats row
+              // 3 statistiques
               Row(
                 children: [
-                  _buildStatCard('Transactions', '$txCount', Icons.receipt_long),
-                  const SizedBox(width: 10),
                   _buildStatCard(
-                      'Dépensé', '${f.format(totalExpenses)} F', Icons.trending_down),
-                  const SizedBox(width: 10),
+                    context,
+                    'Transactions',
+                    '$txCount',
+                    Icons.receipt_long_outlined,
+                    AppTheme.vertBourse,
+                  ),
+                  const SizedBox(width: 8),
                   _buildStatCard(
-                      'Revenus', '${f.format(totalIncome)} F', Icons.trending_up),
+                    context,
+                    'Dépensé',
+                    '${f.format(totalExpenses)} F',
+                    Icons.arrow_upward_rounded,
+                    AppTheme.rougeAlerte,
+                  ),
+                  const SizedBox(width: 8),
+                  _buildStatCard(
+                    context,
+                    'Revenus',
+                    '${f.format(totalIncome)} F',
+                    Icons.arrow_downward_rounded,
+                    AppTheme.vertBourse,
+                  ),
                 ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
 
-              // Budget settings
+              // Paramètres du budget
               Container(
-                padding: const EdgeInsets.all(20),
-                decoration: AppTheme.glassDecoration,
+                padding: const EdgeInsets.all(AppTheme.cardPadding),
+                decoration: AppTheme.cardDecoration(context),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.settings, color: AppTheme.primaryTeal),
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: AppTheme.greenPillBg(context),
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusMd),
+                          ),
+                          child: Icon(
+                            Icons.tune_rounded,
+                            color: AppTheme.greenPillFg(context),
+                            size: 18,
+                          ),
+                        ),
                         const SizedBox(width: 10),
                         Text(
                           'Paramètres du budget',
-                          style: GoogleFonts.outfit(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                          style: AppTheme.titleMd(
+                            color: AppTheme.textPrimary(context),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Budget mensuel (FCFA)',
+                      style: AppTheme.labelMd(
+                          color: AppTheme.textPrimary(context)),
+                    ),
+                    const SizedBox(height: 6),
                     TextFormField(
                       controller: _budgetController,
                       keyboardType: TextInputType.number,
-                      style: GoogleFonts.outfit(color: Colors.white),
-                      decoration: const InputDecoration(
-                        labelText: 'Budget mensuel (FCFA)',
-                        prefixIcon: Icon(Icons.account_balance_wallet,
-                            color: AppTheme.primaryTeal),
+                      style: AppTheme.bodyMd(
+                        color: AppTheme.textPrimary(context),
+                        tabular: true,
+                      ),
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.payments_outlined,
+                            color: AppTheme.vertBourse, size: 20),
+                        suffixText: 'FCFA',
+                        suffixStyle: AppTheme.labelMd(
+                            color: AppTheme.textMuted(context)),
                       ),
                     ),
                     const SizedBox(height: 14),
+                    Text(
+                      'Seuil d\'alerte (%)',
+                      style: AppTheme.labelMd(
+                          color: AppTheme.textPrimary(context)),
+                    ),
+                    const SizedBox(height: 6),
                     TextFormField(
                       controller: _thresholdController,
                       keyboardType: TextInputType.number,
-                      style: GoogleFonts.outfit(color: Colors.white),
-                      decoration: const InputDecoration(
-                        labelText: 'Seuil d\'alerte (%)',
-                        prefixIcon: Icon(Icons.notifications_active,
-                            color: AppTheme.warning),
-                        hintText: 'Ex: 80',
+                      style: AppTheme.bodyMd(
+                        color: AppTheme.textPrimary(context),
+                        tabular: true,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'Ex. : 80',
+                        prefixIcon: const Icon(
+                            Icons.notifications_active_outlined,
+                            color: AppTheme.ocreEnergie,
+                            size: 20),
+                        suffixText: '%',
+                        suffixStyle: AppTheme.labelMd(
+                            color: AppTheme.textMuted(context)),
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 16),
                     SizedBox(
                       width: double.infinity,
+                      height: 48,
                       child: ElevatedButton.icon(
                         onPressed: _saveBudget,
-                        icon: const Icon(Icons.save),
-                        label: Text('Sauvegarder',
-                            style: GoogleFonts.outfit(fontWeight: FontWeight.w600)),
+                        icon: const Icon(Icons.save_outlined, size: 18),
+                        label: const Text('Sauvegarder'),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
-              _buildCategoriesSection(),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
 
-              // Logout
+              // Préférences (Mode sombre & Mode hors ligne)
+              Container(
+                padding: const EdgeInsets.all(AppTheme.cardPadding),
+                decoration: AppTheme.cardDecoration(context),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Préférences',
+                      style: AppTheme.titleMd(
+                          color: AppTheme.textPrimary(context)),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.dark_mode_outlined,
+                          size: 20,
+                          color: AppTheme.textMuted(context),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Mode sombre',
+                                style: AppTheme.labelLg(
+                                    color: AppTheme.textPrimary(context)),
+                              ),
+                              Text(
+                                'Thème expresso pour la nuit',
+                                style: AppTheme.bodySm(
+                                    color: AppTheme.textMuted(context)),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch.adaptive(
+                          value: themeProvider.isDarkMode,
+                          activeTrackColor: AppTheme.vertBourse,
+                          onChanged: (v) => themeProvider.toggleDarkMode(v),
+                        ),
+                      ],
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 10),
+                      child: Divider(),
+                    ),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.cloud_done_outlined,
+                          size: 20,
+                          color: AppTheme.textMuted(context),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Mode hors ligne',
+                                style: AppTheme.labelLg(
+                                    color: AppTheme.textPrimary(context)),
+                              ),
+                              Text(
+                                'Synchronisation automatique Firebase',
+                                style: AppTheme.bodySm(
+                                    color: AppTheme.textMuted(context)),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppTheme.greenPillBg(context),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            'ACTIF',
+                            style: AppTheme.badgeSm(
+                                color: AppTheme.greenPillFg(context)),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              // Catégories personnalisées
+              _buildCategoriesSection(context),
+              const SizedBox(height: 16),
+
+              // Déconnexion
               SizedBox(
                 width: double.infinity,
+                height: 48,
                 child: OutlinedButton.icon(
-                  onPressed: () async {
-                    final confirm = await showDialog<bool>(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                        title:
-                            Text('Déconnexion', style: GoogleFonts.outfit()),
-                        content: Text('Voulez-vous vous déconnecter ?',
-                            style: GoogleFonts.outfit()),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(ctx, false),
-                            child:
-                                Text('Annuler', style: GoogleFonts.outfit()),
-                          ),
-                          TextButton(
-                            onPressed: () => Navigator.pop(ctx, true),
-                            child: Text('Déconnexion',
-                                style:
-                                    GoogleFonts.outfit(color: AppTheme.danger)),
-                          ),
-                        ],
-                      ),
-                    );
-                    if (confirm == true) widget.onLogout();
-                  },
-                  icon: const Icon(Icons.logout, color: AppTheme.danger),
+                  onPressed: _confirmLogout,
+                  icon: const Icon(Icons.logout_rounded,
+                      color: AppTheme.rougeAlerte, size: 18),
                   label: Text(
                     'Se déconnecter',
-                    style: GoogleFonts.outfit(color: AppTheme.danger),
+                    style: AppTheme.labelLg(color: AppTheme.rougeAlerte),
                   ),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: AppTheme.danger),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    backgroundColor: AppTheme.card(context),
+                    side: const BorderSide(color: AppTheme.rougeAlerte),
                   ),
                 ),
               ),
-              const SizedBox(height: 30),
+              const SizedBox(height: 20),
 
-              // App info
-              Text(
-                'SmartBudget BF v1.0.0',
-                style: GoogleFonts.outfit(
-                  fontSize: 12,
-                  color: AppTheme.textMuted,
-                ),
-              ),
-              Text(
-                'Projet Mini-Projet - Mai 2026',
-                style: GoogleFonts.outfit(
-                  fontSize: 11,
-                  color: AppTheme.textMuted.withValues(alpha: 0.6),
+              Center(
+                child: Text(
+                  'SmartBudget BF v1.0.0 • Burkina Faso',
+                  style: AppTheme.bodySm(color: AppTheme.textMuted(context)),
                 ),
               ),
             ],
@@ -268,33 +429,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildStatCard(String label, String value, IconData icon) {
+  Widget _buildStatCard(
+    BuildContext context,
+    String label,
+    String value,
+    IconData icon,
+    Color color,
+  ) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: AppTheme.glassDecoration,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        decoration: AppTheme.cardDecoration(context),
         child: Column(
           children: [
-            Icon(icon, color: AppTheme.primaryTeal, size: 22),
-            const SizedBox(height: 8),
+            Icon(icon, color: color, size: 20),
+            const SizedBox(height: 6),
             Text(
               value,
-              style: GoogleFonts.outfit(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
+              style: AppTheme.labelLg(
+                color: AppTheme.textPrimary(context),
+                tabular: true,
               ),
               textAlign: TextAlign.center,
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 2),
             Text(
               label,
-              style: GoogleFonts.outfit(
-                fontSize: 10,
-                color: AppTheme.textMuted,
-              ),
+              style: AppTheme.bodySm(color: AppTheme.textMuted(context))
+                  .copyWith(fontSize: 11),
               textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
@@ -302,35 +469,63 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildCategoriesSection() {
+  Widget _buildCategoriesSection(BuildContext context) {
     final categories = widget.db.customCategories;
 
     return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: AppTheme.glassDecoration,
+      padding: const EdgeInsets.all(AppTheme.cardPadding),
+      decoration: AppTheme.cardDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.category, color: AppTheme.primaryTeal),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppTheme.ocrePillBg(context),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                ),
+                child: Icon(
+                  Icons.category_outlined,
+                  color: AppTheme.ocrePillFg(context),
+                  size: 18,
+                ),
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'Catégories personnalisées',
-                  style: GoogleFonts.outfit(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
+                  style: AppTheme.titleMd(color: AppTheme.textPrimary(context)),
                 ),
               ),
-              TextButton.icon(
-                onPressed: _showAddCategoryDialog,
-                icon: const Icon(Icons.add, size: 16),
-                label: Text(
-                  'Ajouter',
-                  style: GoogleFonts.outfit(fontWeight: FontWeight.w600),
+              InkWell(
+                borderRadius: BorderRadius.circular(999),
+                onTap: _showAddCategoryDialog,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppTheme.greenPillBg(context),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.add_rounded,
+                        size: 16,
+                        color: AppTheme.greenPillFg(context),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Ajouter',
+                        style: AppTheme.labelMd(
+                            color: AppTheme.greenPillFg(context)),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -339,7 +534,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           if (categories.isEmpty)
             Text(
               'Aucune catégorie personnalisée pour le moment.',
-              style: GoogleFonts.outfit(fontSize: 13, color: AppTheme.textMuted),
+              style: AppTheme.bodySm(color: AppTheme.textMuted(context)),
             )
           else
             Wrap(
@@ -349,36 +544,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   .map(
                     (cat) => Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
+                          horizontal: 11, vertical: 7),
                       decoration: BoxDecoration(
-                        color: cat.color.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: cat.color.withValues(alpha: 0.45),
-                        ),
+                        color: AppTheme.surface(context),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: AppTheme.border(context)),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(cat.icon, size: 16, color: cat.color),
+                          Icon(cat.icon, size: 15, color: cat.color),
                           const SizedBox(width: 6),
                           Text(
                             cat.name,
-                            style: GoogleFonts.outfit(
-                              fontSize: 12,
-                              color: Colors.white,
-                              fontWeight: FontWeight.w500,
+                            style: AppTheme.labelMd(
+                              color: AppTheme.textPrimary(context),
                             ),
                           ),
                           const SizedBox(width: 6),
                           GestureDetector(
                             onTap: () => widget.db.deleteCategory(cat.id),
-                            child: const Icon(
-                              Icons.close,
-                              size: 14,
-                              color: AppTheme.textMuted,
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: 15,
+                              color: AppTheme.textMuted(context),
                             ),
                           ),
                         ],
@@ -392,6 +581,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Future<void> _confirmLogout() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          'Se déconnecter ?',
+          style: AppTheme.titleMd(color: AppTheme.textPrimary(context)),
+        ),
+        content: Text(
+          'Veux-tu te déconnecter de ton compte SmartBudget BF ?',
+          style: AppTheme.bodyMd(color: AppTheme.textMuted(context)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(
+              'Annuler',
+              style: AppTheme.labelLg(color: AppTheme.textMuted(context)),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.rougeAlerte,
+            ),
+            child: const Text('Déconnexion'),
+          ),
+        ],
+      ),
+    );
+    if (confirm == true) widget.onLogout();
+  }
+
   Future<void> _showAddCategoryDialog() async {
     final nameController = TextEditingController();
     IconData selectedIcon = CategoryModel.availableIcons.first;
@@ -403,10 +625,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         return StatefulBuilder(
           builder: (ctx, setModalState) {
             return AlertDialog(
-              backgroundColor: AppTheme.bgCard,
               title: Text(
                 'Nouvelle catégorie',
-                style: GoogleFonts.outfit(color: Colors.white),
+                style: AppTheme.titleMd(color: AppTheme.textPrimary(context)),
               ),
               content: SingleChildScrollView(
                 child: Column(
@@ -415,38 +636,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     TextField(
                       controller: nameController,
-                      style: GoogleFonts.outfit(color: Colors.white),
+                      style: AppTheme.bodyMd(
+                          color: AppTheme.textPrimary(context)),
                       decoration: const InputDecoration(
                         labelText: 'Nom de la catégorie',
+                        hintText: 'Ex. : Photocopie, Connexion...',
                       ),
                     ),
                     const SizedBox(height: 16),
                     Text(
                       'Icône',
-                      style: GoogleFonts.outfit(color: AppTheme.textSecondary),
+                      style: AppTheme.labelMd(
+                          color: AppTheme.textPrimary(context)),
                     ),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: CategoryModel.availableIcons.map((icon) {
-                        final selected = selectedIcon.codePoint == icon.codePoint;
+                        final selected =
+                            selectedIcon.codePoint == icon.codePoint;
                         return GestureDetector(
-                          onTap: () => setModalState(() => selectedIcon = icon),
+                          onTap: () =>
+                              setModalState(() => selectedIcon = icon),
                           child: Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
                               color: selected
-                                  ? AppTheme.primaryTeal.withValues(alpha: 0.2)
-                                  : AppTheme.bgCardLight,
+                                  ? AppTheme.greenPillBg(context)
+                                  : AppTheme.surface(context),
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
                                 color: selected
-                                    ? AppTheme.primaryTeal
-                                    : Colors.transparent,
+                                    ? AppTheme.vertBourse
+                                    : AppTheme.border(context),
                               ),
                             ),
-                            child: Icon(icon, size: 18, color: Colors.white),
+                            child: Icon(
+                              icon,
+                              size: 18,
+                              color: selected
+                                  ? AppTheme.greenPillFg(context)
+                                  : AppTheme.textMuted(context),
+                            ),
                           ),
                         );
                       }).toList(),
@@ -454,7 +686,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(height: 16),
                     Text(
                       'Couleur',
-                      style: GoogleFonts.outfit(color: AppTheme.textSecondary),
+                      style: AppTheme.labelMd(
+                          color: AppTheme.textPrimary(context)),
                     ),
                     const SizedBox(height: 8),
                     Wrap(
@@ -463,16 +696,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       children: CategoryModel.availableColors.map((color) {
                         final selected = selectedColor == color;
                         return GestureDetector(
-                          onTap: () => setModalState(() => selectedColor = color),
+                          onTap: () =>
+                              setModalState(() => selectedColor = color),
                           child: Container(
-                            width: 22,
-                            height: 22,
+                            width: 26,
+                            height: 26,
                             decoration: BoxDecoration(
                               color: color,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: selected ? Colors.white : Colors.transparent,
-                                width: 2,
+                                color: selected
+                                    ? AppTheme.textPrimary(context)
+                                    : Colors.transparent,
+                                width: 2.5,
                               ),
                             ),
                           ),
@@ -487,14 +723,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   onPressed: () => Navigator.pop(ctx),
                   child: Text(
                     'Annuler',
-                    style: GoogleFonts.outfit(color: AppTheme.textMuted),
+                    style: AppTheme.labelLg(color: AppTheme.textMuted(context)),
                   ),
                 ),
                 ElevatedButton(
                   onPressed: () {
                     final name = nameController.text.trim();
                     if (name.isEmpty) return;
-
                     final exists = widget.db.allCategories.any(
                       (c) => c.name.toLowerCase() == name.toLowerCase(),
                     );
@@ -502,13 +737,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Navigator.pop(ctx);
                       return;
                     }
-
                     final safeId = name
                         .toLowerCase()
                         .replaceAll(RegExp(r'\s+'), '_')
                         .replaceAll(RegExp(r'[^a-z0-9_]'), '');
-
-                    // Retourner les données, ne PAS appeler addCategory ici
                     Navigator.pop(ctx, {
                       'id': safeId,
                       'name': name,
@@ -517,10 +749,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       'colorValue': selectedColor.toARGB32(),
                     });
                   },
-                  child: Text(
-                    'Créer',
-                    style: GoogleFonts.outfit(fontWeight: FontWeight.w600),
-                  ),
+                  child: const Text('Créer'),
                 ),
               ],
             );
@@ -531,7 +760,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     nameController.dispose();
 
-    // Ajouter la catégorie APRÈS la fermeture du dialog
     if (result != null && mounted) {
       final newCat = CategoryModel(
         id: result['id'] as String,
@@ -545,13 +773,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
       await widget.db.addCategory(newCat);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Catégorie ajoutée ✓', style: GoogleFonts.outfit()),
-            backgroundColor: AppTheme.primaryTeal,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        AppTheme.showSnackBar(context, 'Catégorie « ${newCat.name} » ajoutée');
       }
     }
   }

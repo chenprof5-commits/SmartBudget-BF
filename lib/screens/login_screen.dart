@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
 
@@ -29,23 +28,16 @@ class _LoginScreenState extends State<LoginScreen>
   String? _errorMessage;
   late AnimationController _animController;
   late Animation<double> _fadeAnimation;
-  late Animation<Offset> _slideAnimation;
 
   @override
   void initState() {
     super.initState();
     _animController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1200),
+      duration: const Duration(milliseconds: 700),
     );
     _fadeAnimation = Tween<double>(begin: 0, end: 1).animate(
       CurvedAnimation(parent: _animController, curve: Curves.easeOut),
-    );
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.3),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(parent: _animController, curve: Curves.easeOutCubic),
     );
     _animController.forward();
   }
@@ -78,234 +70,260 @@ class _LoginScreenState extends State<LoginScreen>
     }
   }
 
+  void _showForgotPasswordInfo() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          'Mot de passe oublié ?',
+          style: AppTheme.headlineMd(color: AppTheme.textPrimary(context)),
+        ),
+        content: Text(
+          'Contacte l\'administrateur ou réinitialise ton mot de passe depuis ton espace e-mail associé à ton compte SmartBudget BF.',
+          style: AppTheme.bodyMd(color: AppTheme.textMuted(context)),
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Compris'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF0A1628),
-              AppTheme.bgDark,
-              Color(0xFF0D2137),
-            ],
-          ),
-        ),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 28),
+      backgroundColor: AppTheme.surface(context),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
               child: FadeTransition(
                 opacity: _fadeAnimation,
-                child: SlideTransition(
-                  position: _slideAnimation,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // Logo
-                      Container(
-                        width: 90,
-                        height: 90,
-                        decoration: BoxDecoration(
-                          gradient: AppTheme.accentGradient,
-                          borderRadius: BorderRadius.circular(24),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppTheme.primaryTeal.withValues(alpha: 0.4),
-                              blurRadius: 30,
-                              offset: const Offset(0, 10),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Logo 96x96 encadré
+                    Container(
+                      width: 96,
+                      height: 96,
+                      padding: const EdgeInsets.all(10),
+                      decoration: AppTheme.cardDecoration(
+                        context,
+                        radius: AppTheme.radiusXl,
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.asset(
+                          'images/SmartBudget bf logo.png',
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    AppTheme.brandTitle(context, fontSize: 24),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Gère ta bourse simplement, même hors ligne.',
+                      style: AppTheme.bodyMd(color: AppTheme.textMuted(context)),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 28),
+
+                    // Carte formulaire
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: AppTheme.cardDecoration(context),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Connexion',
+                              style: AppTheme.headlineMd(
+                                color: AppTheme.textPrimary(context),
+                              ),
                             ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.account_balance_wallet,
-                          size: 44,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      Text(
-                        'SmartBudget BF',
-                        style: GoogleFonts.outfit(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Gérez votre budget intelligemment',
-                        style: GoogleFonts.outfit(
-                          fontSize: 14,
-                          color: AppTheme.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 40),
+                            const SizedBox(height: 20),
 
-                      // Form
-                      Container(
-                        padding: const EdgeInsets.all(24),
-                        decoration: AppTheme.glassDecoration,
-                        child: Form(
-                          key: _formKey,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Connexion',
-                                style: GoogleFonts.outfit(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white,
+                            // Adresse e-mail
+                            Text(
+                              'Adresse e-mail',
+                              style: AppTheme.labelMd(
+                                color: AppTheme.textPrimary(context),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            TextFormField(
+                              controller: _emailController,
+                              keyboardType: TextInputType.emailAddress,
+                              style: AppTheme.bodyMd(
+                                color: AppTheme.textPrimary(context),
+                              ),
+                              decoration: const InputDecoration(
+                                hintText: 'nom@exemple.bf',
+                                prefixIcon: Icon(
+                                  Icons.mail_outline_rounded,
+                                  color: AppTheme.vertBourse,
+                                  size: 20,
                                 ),
                               ),
-                              const SizedBox(height: 24),
+                              validator: (v) {
+                                if (v == null || v.trim().isEmpty) {
+                                  return 'Veuillez entrer votre adresse e-mail';
+                                }
+                                if (!v.contains('@')) {
+                                  return 'Adresse e-mail invalide';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 16),
 
-                              // Email
-                              TextFormField(
-                                controller: _emailController,
-                                keyboardType: TextInputType.emailAddress,
-                                style: GoogleFonts.outfit(color: Colors.white),
-                                decoration: const InputDecoration(
-                                  labelText: 'Email',
-                                  prefixIcon: Icon(Icons.email_outlined,
-                                      color: AppTheme.primaryTeal),
-                                ),
-                                validator: (v) {
-                                  if (v == null || v.isEmpty) {
-                                    return 'Veuillez entrer votre email';
-                                  }
-                                  if (!v.contains('@')) {
-                                    return 'Email invalide';
-                                  }
-                                  return null;
-                                },
-                              ),
-                              const SizedBox(height: 16),
-
-                              // Password
-                              TextFormField(
-                                controller: _passwordController,
-                                obscureText: _obscurePassword,
-                                style: GoogleFonts.outfit(color: Colors.white),
-                                decoration: InputDecoration(
-                                  labelText: 'Mot de passe',
-                                  prefixIcon: const Icon(Icons.lock_outline,
-                                      color: AppTheme.primaryTeal),
-                                  suffixIcon: IconButton(
-                                    icon: Icon(
-                                      _obscurePassword
-                                          ? Icons.visibility_off
-                                          : Icons.visibility,
-                                      color: AppTheme.textMuted,
-                                    ),
-                                    onPressed: () => setState(
-                                        () => _obscurePassword = !_obscurePassword),
+                            // Mot de passe
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Mot de passe',
+                                  style: AppTheme.labelMd(
+                                    color: AppTheme.textPrimary(context),
                                   ),
                                 ),
-                                validator: (v) {
-                                  if (v == null || v.isEmpty) {
-                                    return 'Veuillez entrer votre mot de passe';
-                                  }
-                                  return null;
-                                },
-                              ),
-                              const SizedBox(height: 8),
-
-                              if (_errorMessage != null)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 8),
-                                  child: Container(
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      color: AppTheme.danger.withValues(alpha: 0.1),
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                          color: AppTheme.danger.withValues(alpha: 0.3)),
+                                GestureDetector(
+                                  onTap: _showForgotPasswordInfo,
+                                  child: Text(
+                                    'Mot de passe oublié ?',
+                                    style: AppTheme.labelMd(
+                                      color: AppTheme.vertBourse,
                                     ),
-                                    child: Row(
-                                      children: [
-                                        const Icon(Icons.error_outline,
-                                            color: AppTheme.danger, size: 18),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            _errorMessage!,
-                                            style: GoogleFonts.outfit(
-                                              color: AppTheme.danger,
-                                              fontSize: 13,
-                                            ),
-                                          ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            TextFormField(
+                              controller: _passwordController,
+                              obscureText: _obscurePassword,
+                              style: AppTheme.bodyMd(
+                                color: AppTheme.textPrimary(context),
+                              ),
+                              decoration: InputDecoration(
+                                hintText: '••••••••',
+                                prefixIcon: const Icon(
+                                  Icons.lock_outline_rounded,
+                                  color: AppTheme.vertBourse,
+                                  size: 20,
+                                ),
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _obscurePassword
+                                        ? Icons.visibility_off_outlined
+                                        : Icons.visibility_outlined,
+                                    color: AppTheme.textMuted(context),
+                                    size: 20,
+                                  ),
+                                  onPressed: () => setState(() =>
+                                      _obscurePassword = !_obscurePassword),
+                                ),
+                              ),
+                              validator: (v) {
+                                if (v == null || v.isEmpty) {
+                                  return 'Veuillez entrer votre mot de passe';
+                                }
+                                return null;
+                              },
+                            ),
+
+                            if (_errorMessage != null) ...[
+                              const SizedBox(height: 14),
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.redPillBg(context),
+                                  borderRadius:
+                                      BorderRadius.circular(AppTheme.radiusMd),
+                                  border: Border.all(
+                                    color: AppTheme.rougeAlerte
+                                        .withValues(alpha: 0.35),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.error_outline_rounded,
+                                      color: AppTheme.rougeAlerte,
+                                      size: 18,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        _errorMessage!,
+                                        style: AppTheme.bodySm(
+                                          color: AppTheme.redPillFg(context),
                                         ),
-                                      ],
+                                      ),
                                     ),
-                                  ),
-                                ),
-                              const SizedBox(height: 24),
-
-                              // Login button
-                              SizedBox(
-                                width: double.infinity,
-                                height: 52,
-                                child: ElevatedButton(
-                                  onPressed: _isLoading ? null : _login,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppTheme.primaryTeal,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                  ),
-                                  child: _isLoading
-                                      ? const SizedBox(
-                                          width: 22,
-                                          height: 22,
-                                          child: CircularProgressIndicator(
-                                            color: Colors.white,
-                                            strokeWidth: 2,
-                                          ),
-                                        )
-                                      : Text(
-                                          'Se connecter',
-                                          style: GoogleFonts.outfit(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
+                                  ],
                                 ),
                               ),
                             ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
 
-                      // Register link
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            'Pas encore de compte ? ',
-                            style: GoogleFonts.outfit(
-                              color: AppTheme.textSecondary,
-                            ),
-                          ),
-                          GestureDetector(
-                            onTap: widget.onGoToRegister,
-                            child: Text(
-                              'S\'inscrire',
-                              style: GoogleFonts.outfit(
-                                color: AppTheme.primaryTeal,
-                                fontWeight: FontWeight.w600,
+                            const SizedBox(height: 22),
+
+                            // Bouton Se connecter
+                            SizedBox(
+                              width: double.infinity,
+                              height: 50,
+                              child: ElevatedButton(
+                                onPressed: _isLoading ? null : _login,
+                                child: _isLoading
+                                    ? const SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          color: AppTheme.blancPur,
+                                          strokeWidth: 2.2,
+                                        ),
+                                      )
+                                    : Text(
+                                        'Se connecter',
+                                        style: AppTheme.labelLg(
+                                            color: AppTheme.blancPur),
+                                      ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 40),
-                    ],
-                  ),
+                    ),
+
+                    const SizedBox(height: 22),
+
+                    // Lien inscription
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Pas encore de compte ? ',
+                          style: AppTheme.bodyMd(
+                              color: AppTheme.textMuted(context)),
+                        ),
+                        GestureDetector(
+                          onTap: widget.onGoToRegister,
+                          child: Text(
+                            'S\'inscrire',
+                            style: AppTheme.labelLg(color: AppTheme.vertBourse),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),

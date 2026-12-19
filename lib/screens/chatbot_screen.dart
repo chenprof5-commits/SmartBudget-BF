@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
 import '../services/chatbot_service.dart';
@@ -23,12 +22,11 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   bool _firstMessage = true;
 
   final List<String> _suggestions = [
-    '📊 Analyse mon budget',
-    '💡 Comment réduire mes dépenses ?',
-    '🎯 Comment atteindre mon objectif ?',
-    '💰 Conseils d\'épargne',
-    '📈 Comment investir au Burkina ?',
-    '🤝 Comment gérer mes dettes ?',
+    'Analyse mon budget',
+    'Comment réduire mes dépenses ?',
+    'Comment atteindre mon objectif ?',
+    'Conseils d\'épargne étudiant',
+    'Comment gérer mes dettes ?',
   ];
 
   String _buildFinancialContext() {
@@ -51,9 +49,10 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
       return '  - ${cat.name}: ${f.format(e.value)} FCFA';
     }).join('\n');
 
-    final goalLines = activeGoals.map((g) =>
-      '  - "${g.title}": ${f.format(g.currentAmount)}/${f.format(g.targetAmount)} FCFA (${g.progressPercent.toStringAsFixed(0)}%)'
-    ).join('\n');
+    final goalLines = activeGoals
+        .map((g) =>
+            '  - "${g.title}": ${f.format(g.currentAmount)}/${f.format(g.targetAmount)} FCFA (${g.progressPercent.toStringAsFixed(0)}%)')
+        .join('\n');
 
     return '''[CONTEXTE FINANCIER DE L'UTILISATEUR - ${DateFormat('MMMM yyyy', 'fr_FR').format(now)}]
 Nom: ${db.currentUser?.name ?? 'Utilisateur'}
@@ -68,14 +67,14 @@ ${goalLines.isNotEmpty ? 'Objectifs d\'épargne en cours:\n$goalLines' : ''}''';
   }
 
   Future<void> _sendMessage(String text) async {
-    if (text.trim().isEmpty) return;
+    if (text.trim().isEmpty || _isTyping) return;
     _inputController.clear();
     setState(() => _isTyping = true);
 
-    final context = _firstMessage ? _buildFinancialContext() : null;
+    final ctx = _firstMessage ? _buildFinancialContext() : null;
     _firstMessage = false;
 
-    await _chatbot.sendMessage(text, financialContext: context);
+    await _chatbot.sendMessage(text.trim(), financialContext: ctx);
 
     if (mounted) {
       setState(() => _isTyping = false);
@@ -88,7 +87,7 @@ ${goalLines.isNotEmpty ? 'Objectifs d\'épargne en cours:\n$goalLines' : ''}''';
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
           _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
+          duration: const Duration(milliseconds: 280),
           curve: Curves.easeOut,
         );
       }
@@ -105,168 +104,281 @@ ${goalLines.isNotEmpty ? 'Objectifs d\'épargne en cours:\n$goalLines' : ''}''';
   @override
   Widget build(BuildContext context) {
     final messages = _chatbot.messages;
-    return Column(
-      children: [
-        // Header info
-        Container(
-          margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF1A3040), Color(0xFF0D2137)],
-            ),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: AppTheme.primaryTeal.withValues(alpha: 0.3),
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  gradient: AppTheme.accentGradient,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.psychology, color: Colors.white, size: 22),
+    return ListenableBuilder(
+      listenable: widget.db,
+      builder: (context, _) {
+        final now = DateTime.now();
+        final f = NumberFormat('#,###', 'fr_FR');
+        final totalExpenses =
+            widget.db.getTotalExpensesForMonth(now.year, now.month);
+        final totalIncome =
+            widget.db.getTotalIncomeForMonth(now.year, now.month);
+        final totalSavings = widget.db.getTotalGoalSavings();
+        final balance = totalIncome - totalExpenses - totalSavings;
+        final budget = widget.db.currentUser?.monthlyBudget ?? 0;
+
+        return Column(
+          children: [
+            // En-tête FinBot + Contexte financier injecté
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppTheme.pageMargin,
+                12,
+                AppTheme.pageMargin,
+                8,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'FinBot — Conseiller Financier IA',
-                      style: GoogleFonts.outfit(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppTheme.ocrePillBg(context),
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusMd),
+                        ),
+                        child: const Icon(
+                          Icons.auto_awesome_rounded,
+                          color: AppTheme.ocreEnergie,
+                          size: 22,
+                        ),
                       ),
-                    ),
-                    Text(
-                      'Propulsé par Gemini AI • Contexte personnalisé',
-                      style: GoogleFonts.outfit(
-                        fontSize: 11,
-                        color: AppTheme.textMuted,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'FinBot',
+                              style: AppTheme.titleMd(
+                                color: AppTheme.textPrimary(context),
+                              ),
+                            ),
+                            Text(
+                              'Ton conseiller budget IA',
+                              style: AppTheme.bodySm(
+                                color: AppTheme.textMuted(context),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppTheme.greenPillBg(context),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          'EN LIGNE',
+                          style: AppTheme.badgeSm(
+                            color: AppTheme.greenPillFg(context),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      AppTheme.iconBoxButton(
+                        context: context,
+                        icon: Icons.refresh_rounded,
+                        tooltip: 'Nouvelle conversation',
+                        onTap: () {
+                          _chatbot.clearHistory();
+                          _firstMessage = true;
+                          setState(() {});
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Contexte financier injecté (3 mini métriques)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
+                    decoration: AppTheme.cardDecoration(
+                      context,
+                      radius: AppTheme.radiusMd,
                     ),
-                  ],
-                ),
+                    child: Row(
+                      children: [
+                        _contextMetric(
+                          context,
+                          'Solde',
+                          '${f.format(balance)} F',
+                          balance < 0
+                              ? AppTheme.rougeAlerte
+                              : AppTheme.vertBourse,
+                        ),
+                        _verticalDivider(context),
+                        _contextMetric(
+                          context,
+                          'Budget',
+                          '${f.format(budget)} F',
+                          AppTheme.textPrimary(context),
+                        ),
+                        _verticalDivider(context),
+                        _contextMetric(
+                          context,
+                          'Épargne',
+                          '${f.format(totalSavings)} F',
+                          AppTheme.ocrePillFg(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              IconButton(
-                icon: const Icon(Icons.refresh, color: AppTheme.textMuted, size: 18),
-                tooltip: 'Nouvelle conversation',
-                onPressed: () {
-                  _chatbot.clearHistory();
-                  _firstMessage = true;
-                  setState(() {});
-                },
-              ),
-            ],
-          ),
-        ),
+            ),
 
-        // Messages
-        Expanded(
-          child: messages.isEmpty
-              ? _buildWelcomeView()
-              : ListView.builder(
-                  controller: _scrollController,
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                  itemCount: messages.length + (_isTyping ? 1 : 0),
-                  itemBuilder: (ctx, i) {
-                    if (_isTyping && i == messages.length) {
-                      return _buildTypingIndicator();
-                    }
-                    return _buildMessageBubble(messages[i]);
-                  },
-                ),
-        ),
+            // Fil de discussion
+            Expanded(
+              child: messages.isEmpty
+                  ? _buildWelcomeView(context)
+                  : ListView.builder(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.fromLTRB(
+                        AppTheme.pageMargin,
+                        8,
+                        AppTheme.pageMargin,
+                        12,
+                      ),
+                      itemCount: messages.length + (_isTyping ? 1 : 0),
+                      itemBuilder: (ctx, i) {
+                        if (_isTyping && i == messages.length) {
+                          return _buildTypingIndicator(context);
+                        }
+                        return _buildMessageBubble(context, messages[i]);
+                      },
+                    ),
+            ),
 
-        // Suggestions rapides (si conversation vide)
-        if (messages.isEmpty) _buildSuggestions(),
+            // Suggestions rapides
+            _buildSuggestions(context),
 
-        // Input
-        _buildInputBar(),
-      ],
+            // Barre de saisie collée en bas
+            _buildInputBar(context),
+          ],
+        );
+      },
     );
   }
 
-  Widget _buildWelcomeView() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+  Widget _contextMetric(
+    BuildContext context,
+    String label,
+    String value,
+    Color valueColor,
+  ) {
+    return Expanded(
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const SizedBox(height: 20),
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              gradient: AppTheme.accentGradient,
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: [
-                BoxShadow(
-                  color: AppTheme.primaryTeal.withValues(alpha: 0.3),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: const Icon(Icons.psychology, color: Colors.white, size: 40),
-          ),
-          const SizedBox(height: 20),
           Text(
-            'Bonjour ! Je suis FinBot 👋',
-            style: GoogleFonts.outfit(
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
-            ),
-            textAlign: TextAlign.center,
+            label,
+            style: AppTheme.bodySm(color: AppTheme.textMuted(context)),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 2),
           Text(
-            'Votre conseiller financier personnel.\nJe connais déjà votre situation financière — posez-moi une question !',
-            style: GoogleFonts.outfit(
-              fontSize: 14,
-              color: AppTheme.textSecondary,
-              height: 1.5,
-            ),
-            textAlign: TextAlign.center,
+            value,
+            style: AppTheme.labelMd(color: valueColor, tabular: true),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildSuggestions() {
+  Widget _verticalDivider(BuildContext context) {
     return Container(
+      width: 1,
+      height: 26,
+      color: AppTheme.border(context),
+      margin: const EdgeInsets.symmetric(horizontal: 6),
+    );
+  }
+
+  Widget _buildWelcomeView(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        AppTheme.pageMargin,
+        12,
+        AppTheme.pageMargin,
+        12,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppTheme.card(context),
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(4),
+                topRight: Radius.circular(16),
+                bottomLeft: Radius.circular(16),
+                bottomRight: Radius.circular(16),
+              ),
+              border: Border.all(color: AppTheme.border(context)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Salut ! Je suis FinBot',
+                  style: AppTheme.titleMd(color: AppTheme.textPrimary(context)),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Je connais déjà ton solde, ton budget et tes objectifs d\'épargne du mois. Pose-moi une question ou choisis une suggestion rapide ci-dessous.',
+                  style: AppTheme.bodyMd(color: AppTheme.textMuted(context)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSuggestions(BuildContext context) {
+    return SizedBox(
       height: 44,
-      margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(
+            horizontal: AppTheme.pageMargin, vertical: 4),
         itemCount: _suggestions.length,
         itemBuilder: (ctx, i) {
-          return GestureDetector(
-            onTap: () => _sendMessage(_suggestions[i].replaceAll(RegExp(r'^[\p{Emoji}]\s*', unicode: true), '')),
-            child: Container(
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: AppTheme.bgCardLight,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: AppTheme.primaryTeal.withValues(alpha: 0.3),
+          final isFirst = i == 0;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(999),
+              onTap: () => _sendMessage(_suggestions[i]),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: isFirst
+                      ? AppTheme.ocrePillBg(context)
+                      : AppTheme.card(context),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: isFirst
+                        ? AppTheme.ocreEnergie.withValues(alpha: 0.4)
+                        : AppTheme.border(context),
+                  ),
                 ),
-              ),
-              child: Text(
-                _suggestions[i],
-                style: GoogleFonts.outfit(
-                  fontSize: 12,
-                  color: AppTheme.textSecondary,
+                child: Text(
+                  _suggestions[i],
+                  style: AppTheme.labelMd(
+                    color: isFirst
+                        ? AppTheme.ocrePillFg(context)
+                        : AppTheme.textPrimary(context),
+                  ),
                 ),
               ),
             ),
@@ -276,111 +388,71 @@ ${goalLines.isNotEmpty ? 'Objectifs d\'épargne en cours:\n$goalLines' : ''}''';
     );
   }
 
-  Widget _buildMessageBubble(ChatMessageModel msg) {
+  Widget _buildMessageBubble(BuildContext context, ChatMessageModel msg) {
     final isUser = msg.isUser;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         mainAxisAlignment:
             isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          if (!isUser) ...[
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                gradient: AppTheme.accentGradient,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(Icons.psychology, color: Colors.white, size: 16),
-            ),
-            const SizedBox(width: 8),
-          ],
           Flexible(
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.of(context).size.width * 0.82,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               decoration: BoxDecoration(
-                color: isUser
-                    ? AppTheme.primaryTeal
-                    : AppTheme.bgCard,
+                color: isUser ? AppTheme.vertBourse : AppTheme.card(context),
                 borderRadius: BorderRadius.only(
-                  topLeft: const Radius.circular(18),
-                  topRight: const Radius.circular(18),
-                  bottomLeft: Radius.circular(isUser ? 18 : 4),
-                  bottomRight: Radius.circular(isUser ? 4 : 18),
+                  topLeft: Radius.circular(isUser ? 16 : 4),
+                  topRight: Radius.circular(isUser ? 4 : 16),
+                  bottomLeft: const Radius.circular(16),
+                  bottomRight: const Radius.circular(16),
                 ),
                 border: isUser
                     ? null
-                    : Border.all(
-                        color: Colors.white.withValues(alpha: 0.08),
-                      ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.15),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
+                    : Border.all(color: AppTheme.border(context)),
               ),
               child: Text(
                 msg.content,
-                style: GoogleFonts.outfit(
-                  fontSize: 14,
-                  color: Colors.white,
-                  height: 1.45,
+                style: AppTheme.bodyMd(
+                  color: isUser
+                      ? AppTheme.blancPur
+                      : AppTheme.textPrimary(context),
                 ),
               ),
             ),
           ),
-          if (isUser) ...[
-            const SizedBox(width: 8),
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                color: AppTheme.bgCardLight,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(Icons.person, color: AppTheme.textMuted, size: 16),
-            ),
-          ],
         ],
       ),
     );
   }
 
-  Widget _buildTypingIndicator() {
+  Widget _buildTypingIndicator(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         children: [
-          Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              gradient: AppTheme.accentGradient,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(Icons.psychology, color: Colors.white, size: 16),
-          ),
-          const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: AppTheme.bgCard,
+              color: AppTheme.card(context),
               borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(18),
-                topRight: Radius.circular(18),
-                bottomRight: Radius.circular(18),
-                bottomLeft: Radius.circular(4),
+                topLeft: Radius.circular(4),
+                topRight: Radius.circular(16),
+                bottomLeft: Radius.circular(16),
+                bottomRight: Radius.circular(16),
               ),
+              border: Border.all(color: AppTheme.border(context)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
-              children: List.generate(3, (i) {
-                return _DotAnimation(delay: Duration(milliseconds: i * 200));
-              }),
+              children: List.generate(
+                3,
+                (i) => _DotAnimation(delay: Duration(milliseconds: i * 180)),
+              ),
             ),
           ),
         ],
@@ -388,74 +460,63 @@ ${goalLines.isNotEmpty ? 'Objectifs d\'épargne en cours:\n$goalLines' : ''}''';
     );
   }
 
-  Widget _buildInputBar() {
+  Widget _buildInputBar(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
       decoration: BoxDecoration(
-        color: AppTheme.bgCard,
+        color: AppTheme.surface(context),
         border: Border(
-          top: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+          top: BorderSide(color: AppTheme.border(context)),
         ),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              controller: _inputController,
-              style: GoogleFonts.outfit(color: Colors.white, fontSize: 14),
-              maxLines: null,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                hintText: 'Posez une question à FinBot...',
-                hintStyle: GoogleFonts.outfit(
-                  color: AppTheme.textMuted,
-                  fontSize: 14,
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _inputController,
+                style: AppTheme.bodyMd(color: AppTheme.textPrimary(context)),
+                maxLines: 3,
+                minLines: 1,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: AppTheme.card(context),
+                  hintText: 'Pose une question à FinBot...',
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                 ),
-                filled: true,
-                fillColor: AppTheme.bgCardLight,
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(24),
-                  borderSide: BorderSide.none,
+                onSubmitted: _sendMessage,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                color: _isTyping
+                    ? AppTheme.cardLow(context)
+                    : AppTheme.ocreEnergie,
+                borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+              ),
+              child: IconButton(
+                icon: Icon(
+                  _isTyping
+                      ? Icons.hourglass_top_rounded
+                      : Icons.send_rounded,
+                  color: _isTyping
+                      ? AppTheme.textMuted(context)
+                      : AppTheme.encreExpresso,
+                  size: 20,
                 ),
+                onPressed: _isTyping
+                    ? null
+                    : () => _sendMessage(_inputController.text),
               ),
-              onSubmitted: (v) => _sendMessage(v),
             ),
-          ),
-          const SizedBox(width: 10),
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              gradient: _isTyping
-                  ? const LinearGradient(
-                      colors: [AppTheme.bgCardLight, AppTheme.bgCardLight])
-                  : AppTheme.accentGradient,
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: _isTyping
-                  ? []
-                  : [
-                      BoxShadow(
-                        color: AppTheme.primaryTeal.withValues(alpha: 0.4),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-            ),
-            child: IconButton(
-              icon: Icon(
-                _isTyping ? Icons.hourglass_empty : Icons.send_rounded,
-                color: Colors.white,
-                size: 20,
-              ),
-              onPressed: _isTyping
-                  ? null
-                  : () => _sendMessage(_inputController.text),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -479,9 +540,9 @@ class _DotAnimationState extends State<_DotAnimation>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 600),
+      duration: const Duration(milliseconds: 550),
     );
-    _anim = Tween<double>(begin: 0, end: -6).animate(
+    _anim = Tween<double>(begin: 0, end: -5).animate(
       CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut),
     );
     Future.delayed(widget.delay, () {
@@ -500,12 +561,12 @@ class _DotAnimationState extends State<_DotAnimation>
     return AnimatedBuilder(
       animation: _anim,
       builder: (_, __) => Padding(
-        padding: EdgeInsets.only(right: 4, bottom: _anim.value.abs()),
+        padding: EdgeInsets.only(right: 5, bottom: _anim.value.abs()),
         child: Container(
           width: 7,
           height: 7,
-          decoration: BoxDecoration(
-            color: AppTheme.primaryTeal,
+          decoration: const BoxDecoration(
+            color: AppTheme.vertBourse,
             shape: BoxShape.circle,
           ),
         ),
