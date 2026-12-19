@@ -17,9 +17,27 @@ import 'package:flutter/foundation.dart';
 /// Version des données. Incrémenter = efface les anciennes données au prochain lancement.
 const String _kDataVersion = 'v2.0';
 
+const FirebaseOptions _iosFirebaseOptions = FirebaseOptions(
+  apiKey: 'AIzaSyCmefwF-TUa_rYq_rvu1ytNxMRZ5od3Rew',
+  appId: '1:158356486634:ios:877659052f447c64211a93',
+  messagingSenderId: '158356486634',
+  projectId: 'smartbudget-cda9b',
+  storageBucket: 'smartbudget-cda9b.firebasestorage.app',
+  iosBundleId: 'com.smartbudgetbf.smartbudgetBf',
+);
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+
+  try {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      await Firebase.initializeApp(options: _iosFirebaseOptions);
+    } else {
+      await Firebase.initializeApp();
+    }
+  } catch (e) {
+    debugPrint('[SmartBudget] Erreur Firebase.initializeApp: $e');
+  }
 
   if (kDebugMode) {
     try {
@@ -31,7 +49,11 @@ void main() async {
   }
 
   await _migrateDataIfNeeded();
-  await initializeDateFormatting('fr_FR', null);
+  try {
+    await initializeDateFormatting('fr_FR', null);
+  } catch (e) {
+    debugPrint('[SmartBudget] Erreur initializeDateFormatting: $e');
+  }
 
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
