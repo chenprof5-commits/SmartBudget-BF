@@ -70,6 +70,22 @@ class _LoginScreenState extends State<LoginScreen>
     }
   }
 
+  Future<void> _signInWithGoogle() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+    final error = await widget.authService.signInWithGoogle();
+    if (mounted) {
+      setState(() => _isLoading = false);
+      if (error == null) {
+        widget.onLoginSuccess();
+      } else if (error.isNotEmpty) {
+        setState(() => _errorMessage = error);
+      }
+    }
+  }
+
   void _showForgotPasswordInfo() {
     showDialog<void>(
       context: context,
@@ -296,6 +312,79 @@ class _LoginScreenState extends State<LoginScreen>
                                         style: AppTheme.labelLg(
                                             color: AppTheme.blancPur),
                                       ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Séparateur ou
+                            Row(
+                              children: [
+                                Expanded(
+                                    child: Divider(
+                                        color: AppTheme.border(context))),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12),
+                                  child: Text(
+                                    'ou',
+                                    style: AppTheme.bodySm(
+                                        color: AppTheme.textMuted(context)),
+                                  ),
+                                ),
+                                Expanded(
+                                    child: Divider(
+                                        color: AppTheme.border(context))),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Bouton Continuer avec Google
+                            SizedBox(
+                              width: double.infinity,
+                              height: 50,
+                              child: OutlinedButton(
+                                onPressed:
+                                    _isLoading ? null : _signInWithGoogle,
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: AppTheme.surface(context),
+                                  side: BorderSide(
+                                      color: AppTheme.border(context)),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(
+                                        AppTheme.radiusMd),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Container(
+                                      width: 24,
+                                      height: 24,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.card(context),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                            color: AppTheme.border(context)),
+                                      ),
+                                      child: const Text(
+                                        'G',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w800,
+                                          color: Color(0xFF4285F4),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Text(
+                                      'Continuer avec Google',
+                                      style: AppTheme.labelLg(
+                                        color: AppTheme.textPrimary(context),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ],

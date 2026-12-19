@@ -1,7 +1,9 @@
-import 'package:firebase_ai/firebase_ai.dart';
+import 'package:google_generative_ai/google_generative_ai.dart';
 import '../models/chat_message_model.dart';
 
 class ChatbotService {
+  static const String _apiKey = String.fromEnvironment('GEMINI_API_KEY');
+
   GenerativeModel? _model;
   ChatSession? _chat;
 
@@ -13,9 +15,15 @@ class ChatbotService {
   }
 
   void _initModel() {
+    if (_apiKey.isEmpty) {
+      _model = null;
+      _chat = null;
+      return;
+    }
     try {
-      _model = FirebaseAI.googleAI().generativeModel(
+      _model = GenerativeModel(
         model: 'gemini-2.5-flash',
+        apiKey: _apiKey,
         systemInstruction: Content.system(
           'Tu es FinBot, un conseiller financier personnel intelligent et bienveillant, '
           'spécialisé pour les étudiants et jeunes actifs du Burkina Faso. '

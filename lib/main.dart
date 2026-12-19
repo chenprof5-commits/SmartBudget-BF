@@ -23,6 +23,8 @@ const FirebaseOptions _iosFirebaseOptions = FirebaseOptions(
   messagingSenderId: '158356486634',
   projectId: 'smartbudget-cda9b',
   storageBucket: 'smartbudget-cda9b.firebasestorage.app',
+  iosClientId:
+      '158356486634-fs68cisahurlvmfroame474ba6ibmkek.apps.googleusercontent.com',
   iosBundleId: 'com.smartbudgetbf.smartbudgetBf',
 );
 

@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../models/user_model.dart';
 
 class AuthService extends ChangeNotifier {
@@ -101,7 +103,73 @@ class AuthService extends ChangeNotifier {
     }
   }
 
+  /// Retourne `null` en cas de succès, `''` si l'utilisateur annule, ou un message d'erreur.
+  Future<String?> signInWithGoogle() async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      UserCredential credential;
+      if (kIsWeb) {
+        credential = await _auth.signInWithPopup(GoogleAuthProvider());
+      } else {
+        final googleUser = await GoogleSignIn().signIn();
+        if (googleUser == null) {
+          _isLoading = false;
+          notifyListeners();
+          return '';
+        }
+        final googleAuth = await googleUser.authentication;
+        final oauthCredential = GoogleAuthProvider.credential(
+          accessToken: googleAuth.accessToken,
+          idToken: googleAuth.idToken,
+        );
+        credential = await _auth.signInWithCredential(oauthCredential);
+      }
+
+      final firebaseUser = credential.user;
+      if (firebaseUser == null) {
+        _isLoading = false;
+        notifyListeners();
+        return 'Impossible de récupérer le compte Google.';
+      }
+
+      await _loadUserFromFirestore(firebaseUser.uid);
+      if (_currentUser == null) {
+        final now = DateTime.now();
+        final newUser = UserModel(
+          uid: firebaseUser.uid,
+          name: (firebaseUser.displayName?.trim().isNotEmpty ?? false)
+              ? firebaseUser.displayName!.trim()
+              : (firebaseUser.email?.split('@').first ?? 'Utilisateur'),
+          email: firebaseUser.email ?? '',
+          monthlyBudget: 30000,
+          consentAccepted: true,
+          consentAcceptedAt: now,
+        );
+        await _db.collection('users').doc(firebaseUser.uid).set(newUser.toMap());
+        _currentUser = newUser;
+      }
+
+      _isLoading = false;
+      notifyListeners();
+      return null;
+    } on FirebaseAuthException catch (e) {
+      _isLoading = false;
+      notifyListeners();
+      return _mapFirebaseError(e.code);
+    } catch (e) {
+      _isLoading = false;
+      notifyListeners();
+      return 'Erreur de connexion Google: $e';
+    }
+  }
+
   Future<void> logout() async {
+    try {
+      if (!kIsWeb) {
+        await GoogleSignIn().signOut();
+      }
+    } catch (_) {}
     await _auth.signOut();
     _currentUser = null;
     notifyListeners();
