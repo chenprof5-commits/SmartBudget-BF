@@ -66,7 +66,20 @@ class DashboardScreen extends StatelessWidget {
         final remaining = budget - totalExpenses - totalSavings;
         final usagePercent = db.getBudgetUsagePercent();
         final catExpenses = db.getExpensesByCategory(now.year, now.month);
-        final monthlyHistory = db.getMonthlyExpensesHistory(6);
+        final rawMonthlyHistory = db.getMonthlyExpensesHistory(6);
+        final monthlyHistory = List<MapEntry<String, double>>.generate(
+          rawMonthlyHistory.length,
+          (i) {
+            final monthDate = DateTime(
+              now.year,
+              now.month - (rawMonthlyHistory.length - 1 - i),
+            );
+            final label = _capitalize(
+              DateFormat('MMM', 'fr_FR').format(monthDate).replaceAll('.', ''),
+            );
+            return MapEntry(label, rawMonthlyHistory[i]);
+          },
+        );
         final recentTx = db.transactions.take(4).toList();
 
         return SingleChildScrollView(
