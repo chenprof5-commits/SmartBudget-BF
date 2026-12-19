@@ -764,10 +764,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final newCat = CategoryModel(
         id: result['id'] as String,
         name: result['name'] as String,
-        icon: IconData(
-          result['iconCodePoint'] as int,
-          fontFamily: result['iconFontFamily'] as String?,
-        ),
+        icon: CategoryModel.iconFromCodePoint(result['iconCodePoint'] as int),
         color: Color(result['colorValue'] as int),
         isCustom: true,
       );

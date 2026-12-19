@@ -148,13 +148,21 @@ class CategoryModel {
         'parentId': parentId,
       };
 
+  /// Résout un codePoint vers une icône constante (requis pour le tree-shaking Flutter).
+  static IconData iconFromCodePoint(int codePoint) {
+    for (final icon in availableIcons) {
+      if (icon.codePoint == codePoint) return icon;
+    }
+    for (final cat in defaultCategories) {
+      if (cat.icon.codePoint == codePoint) return cat.icon;
+    }
+    return Icons.category_rounded;
+  }
+
   factory CategoryModel.fromMap(Map<String, dynamic> map) => CategoryModel(
         id: map['id'] as String,
         name: map['name'] as String,
-        icon: IconData(
-          map['iconCode'] as int,
-          fontFamily: map['iconFontFamily'] as String? ?? 'MaterialIcons',
-        ),
+        icon: iconFromCodePoint(map['iconCode'] as int),
         color: Color(map['colorValue'] as int),
         isCustom: map['isCustom'] as bool? ?? true,
         parentId: map['parentId'] as String?,
