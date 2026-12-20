@@ -46,3 +46,8 @@ app.*.map.json
 
 # Local environment secrets
 .env
+
+# Android release keystore (never commit)
+android/key.properties
+*.jks
+*.keystore
