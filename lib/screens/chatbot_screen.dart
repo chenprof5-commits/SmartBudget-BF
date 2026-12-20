@@ -17,9 +17,10 @@ class ChatbotScreen extends StatefulWidget {
 class _ChatbotScreenState extends State<ChatbotScreen> {
   final ChatbotService _chatbot = ChatbotService();
   final TextEditingController _inputController = TextEditingController();
+  final FocusNode _inputFocusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
   bool _isTyping = false;
-  bool _firstMessage = true;
+  bool _contextDirty = true;
 
   final List<String> _suggestions = [
     'Analyse mon budget',
@@ -35,8 +36,10 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     final db = widget.db;
     final expenses = db.getTotalExpensesForMonth(now.year, now.month);
     final income = db.getTotalIncomeForMonth(now.year, now.month);
+    final totalSavings = db.getTotalGoalSavings();
+    final balance = income - expenses - totalSavings;
     final budget = db.currentUser?.monthlyBudget ?? 0;
-    final remaining = budget - expenses;
+    final budgetRemaining = budget - expenses;
     final usagePct = db.getBudgetUsagePercent();
     final activeGoals = db.getActiveGoals();
 
@@ -54,27 +57,52 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
             '  - "${g.title}": ${f.format(g.currentAmount)}/${f.format(g.targetAmount)} FCFA (${g.progressPercent.toStringAsFixed(0)}%)')
         .join('\n');
 
+    final availableCategories = db.allCategories
+        .map((c) => '  - ${c.id}: ${c.name}')
+        .join('\n');
+
     return '''[CONTEXTE FINANCIER DE L'UTILISATEUR - ${DateFormat('MMMM yyyy', 'fr_FR').format(now)}]
+Date du jour: ${DateFormat('yyyy-MM-dd').format(now)}
 Nom: ${db.currentUser?.name ?? 'Utilisateur'}
-Budget mensuel: ${f.format(budget)} FCFA
-Dépenses ce mois: ${f.format(expenses)} FCFA (${usagePct.toStringAsFixed(0)}% du budget)
+Solde disponible réel (revenus - dépenses - épargne): ${f.format(balance)} FCFA
 Revenus ce mois: ${f.format(income)} FCFA
-Solde restant sur budget: ${f.format(remaining)} FCFA
+Dépenses ce mois: ${f.format(expenses)} FCFA (${usagePct.toStringAsFixed(0)}% du plafond budgétaire)
+Épargne totale (objectifs): ${f.format(totalSavings)} FCFA
+Plafond budgétaire mensuel fixé: ${f.format(budget)} FCFA (marge restante sur ce plafond: ${f.format(budgetRemaining)} FCFA)
 Argent prêté non remboursé: ${f.format(db.getTotalLentOut())} FCFA
 Dettes non remboursées: ${f.format(db.getTotalBorrowed())} FCFA
+Catégories disponibles (utilise exactement l'id avant les deux-points):
+$availableCategories
 ${catLines.isNotEmpty ? 'Dépenses par catégorie:\n$catLines' : ''}
 ${goalLines.isNotEmpty ? 'Objectifs d\'épargne en cours:\n$goalLines' : ''}''';
   }
 
+  void _dismissKeyboard() {
+    _inputFocusNode.unfocus();
+    FocusManager.instance.primaryFocus?.unfocus();
+  }
+
   Future<void> _sendMessage(String text) async {
     if (text.trim().isEmpty || _isTyping) return;
+    _dismissKeyboard();
     _inputController.clear();
     setState(() => _isTyping = true);
 
-    final ctx = _firstMessage ? _buildFinancialContext() : null;
-    _firstMessage = false;
+    final ctx = _contextDirty ? _buildFinancialContext() : null;
+    _contextDirty = false;
+    final validCategoryIds = widget.db.allCategories.map((c) => c.id).toSet();
 
-    await _chatbot.sendMessage(text.trim(), financialContext: ctx);
+    await _chatbot.sendMessage(
+      text.trim(),
+      financialContext: ctx,
+      validCategoryIds: validCategoryIds,
+      onAddTransactions: (transactions) async {
+        for (final tx in transactions) {
+          await widget.db.addTransaction(tx);
+        }
+        _contextDirty = true;
+      },
+    );
 
     if (mounted) {
       setState(() => _isTyping = false);
@@ -97,6 +125,7 @@ ${goalLines.isNotEmpty ? 'Objectifs d\'épargne en cours:\n$goalLines' : ''}''';
   @override
   void dispose() {
     _inputController.dispose();
+    _inputFocusNode.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -117,8 +146,11 @@ ${goalLines.isNotEmpty ? 'Objectifs d\'épargne en cours:\n$goalLines' : ''}''';
         final balance = totalIncome - totalExpenses - totalSavings;
         final budget = widget.db.currentUser?.monthlyBudget ?? 0;
 
-        return Column(
-          children: [
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: _dismissKeyboard,
+          child: Column(
+            children: [
             // En-tête FinBot + Contexte financier injecté
             Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -185,8 +217,9 @@ ${goalLines.isNotEmpty ? 'Objectifs d\'épargne en cours:\n$goalLines' : ''}''';
                         icon: Icons.refresh_rounded,
                         tooltip: 'Nouvelle conversation',
                         onTap: () {
+                          _dismissKeyboard();
                           _chatbot.clearHistory();
-                          _firstMessage = true;
+                          _contextDirty = true;
                           setState(() {});
                         },
                       ),
@@ -239,6 +272,8 @@ ${goalLines.isNotEmpty ? 'Objectifs d\'épargne en cours:\n$goalLines' : ''}''';
                   ? _buildWelcomeView(context)
                   : ListView.builder(
                       controller: _scrollController,
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
                       padding: const EdgeInsets.fromLTRB(
                         AppTheme.pageMargin,
                         8,
@@ -261,6 +296,7 @@ ${goalLines.isNotEmpty ? 'Objectifs d\'épargne en cours:\n$goalLines' : ''}''';
             // Barre de saisie collée en bas
             _buildInputBar(context),
           ],
+        ),
         );
       },
     );
@@ -302,6 +338,7 @@ ${goalLines.isNotEmpty ? 'Objectifs d\'épargne en cours:\n$goalLines' : ''}''';
 
   Widget _buildWelcomeView(BuildContext context) {
     return SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(
         AppTheme.pageMargin,
         12,
@@ -332,7 +369,7 @@ ${goalLines.isNotEmpty ? 'Objectifs d\'épargne en cours:\n$goalLines' : ''}''';
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Je connais déjà ton solde, ton budget et tes objectifs d\'épargne du mois. Pose-moi une question ou choisis une suggestion rapide ci-dessous.',
+                  'Je connais ton solde, ton budget et tes objectifs du mois. Pose-moi une question ou cite-moi tes dépenses du jour (ex. « 1 500 F de riz gras et 1 000 F de carburant ») pour que je les enregistre automatiquement.',
                   style: AppTheme.bodyMd(color: AppTheme.textMuted(context)),
                 ),
               ],
@@ -415,19 +452,46 @@ ${goalLines.isNotEmpty ? 'Objectifs d\'épargne en cours:\n$goalLines' : ''}''';
                     ? null
                     : Border.all(color: AppTheme.border(context)),
               ),
-              child: Text(
-                msg.content,
-                style: AppTheme.bodyMd(
-                  color: isUser
-                      ? AppTheme.blancPur
-                      : AppTheme.textPrimary(context),
-                ),
-              ),
+              child: isUser
+                  ? Text(
+                      msg.content,
+                      style: AppTheme.bodyMd(color: AppTheme.blancPur),
+                    )
+                  : _buildFormattedText(
+                      msg.content,
+                      AppTheme.bodyMd(color: AppTheme.textPrimary(context)),
+                    ),
             ),
           ),
         ],
       ),
     );
+  }
+
+  Widget _buildFormattedText(String raw, TextStyle baseStyle) {
+    final cleaned = raw.replaceAllMapped(
+      RegExp(r'^\s*\*\s+', multiLine: true),
+      (_) => '• ',
+    );
+    final spans = <TextSpan>[];
+    final boldRegex = RegExp(r'\*\*(.+?)\*\*');
+    int lastEnd = 0;
+    for (final match in boldRegex.allMatches(cleaned)) {
+      if (match.start > lastEnd) {
+        spans.add(TextSpan(text: cleaned.substring(lastEnd, match.start)));
+      }
+      spans.add(
+        TextSpan(
+          text: match.group(1),
+          style: baseStyle.copyWith(fontWeight: FontWeight.w700),
+        ),
+      );
+      lastEnd = match.end;
+    }
+    if (lastEnd < cleaned.length) {
+      spans.add(TextSpan(text: cleaned.substring(lastEnd)));
+    }
+    return Text.rich(TextSpan(style: baseStyle, children: spans));
   }
 
   Widget _buildTypingIndicator(BuildContext context) {
@@ -476,14 +540,17 @@ ${goalLines.isNotEmpty ? 'Objectifs d\'épargne en cours:\n$goalLines' : ''}''';
             Expanded(
               child: TextField(
                 controller: _inputController,
+                focusNode: _inputFocusNode,
                 style: AppTheme.bodyMd(color: AppTheme.textPrimary(context)),
                 maxLines: 3,
                 minLines: 1,
+                textInputAction: TextInputAction.send,
                 textCapitalization: TextCapitalization.sentences,
+                onTapOutside: (_) => _dismissKeyboard(),
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: AppTheme.card(context),
-                  hintText: 'Pose une question à FinBot...',
+                  hintText: 'Ex : 1500 F riz gras, 1000 F carburant...',
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                 ),
@@ -560,7 +627,7 @@ class _DotAnimationState extends State<_DotAnimation>
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _anim,
-      builder: (_, __) => Padding(
+      builder: (_, _) => Padding(
         padding: EdgeInsets.only(right: 5, bottom: _anim.value.abs()),
         child: Container(
           width: 7,
