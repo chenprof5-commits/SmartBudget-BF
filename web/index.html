@@ -61,10 +61,16 @@
   </style>
 </head>
 <body>
-  <div id="pwa-loader">
+  <div id="pwa-loader" style="pointer-events: none;">
     <img src="icons/Icon-192.png" alt="SmartBudget BF">
     <div class="pwa-spinner"></div>
   </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var loader = document.getElementById('pwa-loader');
+      if (loader) loader.remove();
+    });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

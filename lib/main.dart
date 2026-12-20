@@ -28,11 +28,22 @@ const FirebaseOptions _iosFirebaseOptions = FirebaseOptions(
   iosBundleId: 'com.smartbudgetbf.smartbudgetBf',
 );
 
+final FirebaseOptions _webFirebaseOptions = FirebaseOptions(
+  apiKey: _iosFirebaseOptions.apiKey,
+  appId: _iosFirebaseOptions.appId,
+  messagingSenderId: _iosFirebaseOptions.messagingSenderId,
+  projectId: _iosFirebaseOptions.projectId,
+  authDomain: '${_iosFirebaseOptions.projectId}.firebaseapp.com',
+  storageBucket: _iosFirebaseOptions.storageBucket,
+);
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   try {
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+    if (kIsWeb) {
+      await Firebase.initializeApp(options: _webFirebaseOptions);
+    } else if (defaultTargetPlatform == TargetPlatform.iOS) {
       await Firebase.initializeApp(options: _iosFirebaseOptions);
     } else {
       await Firebase.initializeApp();
