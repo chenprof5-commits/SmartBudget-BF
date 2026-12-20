@@ -3,113 +3,1129 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Télécharger SmartBudget BF (Android)</title>
+  <title>SmartBudget BF — Maîtrise ta bourse, chaque jour</title>
+  <meta name="description" content="L'application de gestion budgétaire pensée pour les étudiants et jeunes actifs du Burkina Faso. Suivi en FCFA, conseiller IA FinBot et mode hors ligne.">
   <meta name="theme-color" content="#116A42">
   <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --creme: #F7F4EC;
+      --creme-deep: #EFEADF;
+      --blanc: #FFFFFF;
+      --vert: #116A42;
+      --vert-dark: #0B4D2F;
+      --vert-soft: #E6F3EC;
+      --ocre: #DF7524;
+      --ocre-soft: #FBF0E6;
+      --encre: #1F1B16;
+      --argile: #685F54;
+      --bordure: #E5DFD2;
+      --rouge: #C63B3B;
+      --shadow-sm: 0 4px 16px rgba(31, 27, 22, 0.05);
+      --shadow-lg: 0 24px 60px rgba(31, 27, 22, 0.11);
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: #F7F4EC;
-      color: #1F1B16;
-      min-height: 100vh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--creme);
+      color: var(--encre);
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4, .brand-font {
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      letter-spacing: -0.025em;
+    }
+
+    /* Ambient background mesh */
+    .bg-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+      overflow: hidden;
+    }
+    .bg-glow::before,
+    .bg-glow::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: 0.42;
+      animation: drift 16s ease-in-out infinite alternate;
+    }
+    .bg-glow::before {
+      width: 480px;
+      height: 480px;
+      background: radial-gradient(circle, rgba(17, 106, 66, 0.22), transparent 70%);
+      top: -120px;
+      right: -100px;
+    }
+    .bg-glow::after {
+      width: 420px;
+      height: 420px;
+      background: radial-gradient(circle, rgba(223, 117, 36, 0.18), transparent 70%);
+      bottom: 8%;
+      left: -120px;
+      animation-delay: -6s;
+    }
+
+    @keyframes drift {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(28px, 24px) scale(1.08); }
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 22px;
+    }
+
+    /* Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(247, 244, 236, 0.84);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(229, 223, 210, 0.7);
+    }
+    .nav-inner {
       display: flex;
       align-items: center;
-      justify-content: center;
-      padding: 24px;
+      justify-content: space-between;
+      height: 70px;
+      gap: 16px;
     }
-    .card {
-      background: #FFFFFF;
-      border: 1px solid #E5DFD2;
-      border-radius: 24px;
-      padding: 32px 24px;
-      max-width: 420px;
-      width: 100%;
-      text-align: center;
-      box-shadow: 0 12px 32px rgba(31, 27, 22, 0.06);
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--encre);
     }
-    .logo {
-      width: 88px;
-      height: 88px;
-      border-radius: 20px;
-      margin-bottom: 16px;
+    .brand img {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(17, 106, 66, 0.15);
     }
-    h1 {
-      font-size: 24px;
+    .brand-name {
+      font-size: 19px;
       font-weight: 800;
-      margin-bottom: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
-    .badge {
-      display: inline-block;
-      background: #DF7524;
-      color: #FFFFFF;
-      font-size: 13px;
+    .bf-pill {
+      background: var(--ocre);
+      color: var(--blanc);
+      font-size: 11px;
       font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 8px;
-      vertical-align: middle;
-      margin-left: 4px;
+      padding: 2px 7px;
+      border-radius: 7px;
+      letter-spacing: 0.03em;
     }
-    .subtitle {
-      color: #6B6358;
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--argile);
       font-size: 14px;
-      margin-bottom: 24px;
-      line-height: 1.5;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--vert); }
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--vert);
+      color: var(--blanc);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 12px;
+      transition: transform 0.2s var(--ease-out), background 0.2s, box-shadow 0.2s;
+      box-shadow: 0 6px 16px rgba(17, 106, 66, 0.2);
+    }
+    .nav-cta:hover {
+      background: var(--vert-dark);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(17, 106, 66, 0.28);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 64px 0 80px;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      align-items: center;
+      gap: 56px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--vert-soft);
+      color: var(--vert);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 7px 14px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+      animation: fadeUp 0.7s var(--ease-out) both;
+    }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--vert);
+      border-radius: 50%;
+      position: relative;
+    }
+    .live-dot::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      background: rgba(17, 106, 66, 0.35);
+      animation: pulse 2s ease-out infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(0.7); opacity: 0.9; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    .hero h1 {
+      font-size: clamp(34px, 5vw, 54px);
+      font-weight: 800;
+      line-height: 1.08;
+      color: var(--encre);
+      margin-bottom: 20px;
+      animation: fadeUp 0.75s var(--ease-out) 0.08s both;
+    }
+    .hero h1 .accent {
+      color: var(--vert);
+      position: relative;
+      display: inline-block;
+    }
+    .hero h1 .accent::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 4px;
+      height: 8px;
+      background: rgba(223, 117, 36, 0.25);
+      border-radius: 999px;
+      z-index: -1;
+    }
+    .hero-sub {
+      font-size: 17px;
+      color: var(--argile);
+      max-width: 520px;
+      margin-bottom: 30px;
+      animation: fadeUp 0.8s var(--ease-out) 0.16s both;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 28px;
+      animation: fadeUp 0.85s var(--ease-out) 0.24s both;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 15px 24px;
+      border-radius: 14px;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.22s var(--ease-out), box-shadow 0.22s, background 0.22s, border-color 0.22s;
     }
     .btn-primary {
-      display: block;
-      width: 100%;
-      background: #116A42;
-      color: #FFFFFF;
-      text-decoration: none;
-      font-weight: 700;
-      font-size: 16px;
-      padding: 14px 20px;
-      border-radius: 14px;
-      margin-bottom: 12px;
-      transition: opacity 0.15s;
+      background: var(--vert);
+      color: var(--blanc);
+      box-shadow: 0 10px 24px rgba(17, 106, 66, 0.26);
     }
-    .btn-primary:hover { opacity: 0.92; }
+    .btn-primary:hover {
+      background: var(--vert-dark);
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(17, 106, 66, 0.34);
+    }
     .btn-secondary {
-      display: block;
-      width: 100%;
-      background: #F7F4EC;
-      color: #1F1B16;
-      border: 1px solid #E5DFD2;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 15px;
-      padding: 13px 20px;
-      border-radius: 14px;
-      margin-bottom: 20px;
+      background: var(--blanc);
+      color: var(--encre);
+      border: 1.5px solid var(--bordure);
+      box-shadow: var(--shadow-sm);
     }
-    .note {
-      background: #E8F4EE;
-      color: #116A42;
+    .btn-secondary:hover {
+      border-color: var(--encre);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px rgba(31, 27, 22, 0.08);
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
       font-size: 13px;
-      line-height: 1.5;
-      padding: 12px 14px;
-      border-radius: 12px;
-      text-align: left;
+      color: var(--argile);
+      font-weight: 500;
+      animation: fadeUp 0.9s var(--ease-out) 0.32s both;
+    }
+    .hero-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hero-meta svg { color: var(--vert); }
+
+    /* Animated Phone Mockup */
+    .mockup-wrap {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      animation: fadeUp 0.95s var(--ease-out) 0.2s both;
+    }
+    .phone {
+      width: 310px;
+      background: var(--encre);
+      border-radius: 44px;
+      padding: 11px;
+      box-shadow: var(--shadow-lg), 0 0 0 1px rgba(255,255,255,0.08) inset;
+      animation: floatPhone 6s ease-in-out infinite;
+      position: relative;
+    }
+    @keyframes floatPhone {
+      0%, 100% { transform: translateY(0px) rotate(-0.6deg); }
+      50% { transform: translateY(-10px) rotate(0.6deg); }
+    }
+    .phone-notch {
+      width: 96px;
+      height: 22px;
+      background: var(--encre);
+      border-radius: 999px;
+      position: absolute;
+      top: 19px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 3;
+    }
+    .phone-screen {
+      background: var(--creme);
+      border-radius: 34px;
+      padding: 44px 16px 18px;
+      overflow: hidden;
+    }
+    .mock-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .mock-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .mock-pill {
+      font-size: 10px;
+      font-weight: 700;
+      background: var(--vert-soft);
+      color: var(--vert);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .mock-balance {
+      background: linear-gradient(135deg, #116A42 0%, #0D5434 100%);
+      color: var(--blanc);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 10px 22px rgba(17, 106, 66, 0.24);
+    }
+    .mock-balance-label {
+      font-size: 11px;
+      opacity: 0.85;
+      margin-bottom: 4px;
+    }
+    .mock-balance-val {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 26px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+    .mock-bar {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+    .mock-bar-fill {
+      height: 100%;
+      width: 68%;
+      background: #F4A65D;
+      border-radius: 999px;
+      animation: growBar 2.2s var(--ease-out) 0.5s both;
+    }
+    @keyframes growBar {
+      from { width: 0%; }
+      to { width: 68%; }
+    }
+    .mock-bar-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      opacity: 0.85;
+    }
+    .mock-chat {
+      background: var(--blanc);
+      border: 1px solid var(--bordure);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .mock-chat-head {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--encre);
+      margin-bottom: 8px;
+    }
+    .mock-spark {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      background: var(--ocre-soft);
+      color: var(--ocre);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+    }
+    .bubble-u {
+      background: var(--vert);
+      color: var(--blanc);
+      font-size: 11px;
+      padding: 8px 10px;
+      border-radius: 12px 4px 12px 12px;
+      margin-left: 24px;
+      margin-bottom: 7px;
+    }
+    .bubble-ai {
+      background: var(--creme);
+      color: var(--encre);
+      font-size: 11px;
+      padding: 8px 10px;
+      border-radius: 4px 12px 12px 12px;
+      border: 1px solid var(--bordure);
+    }
+    .bubble-ai strong { color: var(--vert); }
+
+    .mock-tx {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--blanc);
+      border: 1px solid var(--bordure);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+    .mock-tx-left { display: flex; align-items: center; gap: 9px; }
+    .mock-tx-ico {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--ocre-soft);
+      color: var(--ocre);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+    }
+    .mock-tx-amt { color: var(--rouge); font-weight: 700; font-size: 12px; }
+
+    /* Floating badges around phone */
+    .float-badge {
+      position: absolute;
+      background: var(--blanc);
+      border: 1px solid var(--bordure);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 14px 32px rgba(31, 27, 22, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 4;
+    }
+    .float-badge.top-right {
+      top: 32px;
+      right: -12px;
+      animation: floatBadge 5s ease-in-out infinite;
+    }
+    .float-badge.bottom-left {
+      bottom: 40px;
+      left: -18px;
+      animation: floatBadge 5.5s ease-in-out 1.2s infinite;
+    }
+    @keyframes floatBadge {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+    .badge-ico {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+    }
+
+    /* Stats Strip */
+    .strip {
+      border-top: 1px solid var(--bordure);
+      border-bottom: 1px solid var(--bordure);
+      background: rgba(255, 255, 255, 0.55);
+      padding: 26px 0;
+    }
+    .strip-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      text-align: center;
+    }
+    .strip-val {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--vert);
+    }
+    .strip-lbl {
+      font-size: 13px;
+      color: var(--argile);
+      margin-top: 2px;
+    }
+
+    /* Sections */
+    .section {
+      padding: 84px 0;
+    }
+    .section-head {
+      text-align: center;
+      max-width: 640px;
+      margin: 0 auto 48px;
+    }
+    .section-tag {
+      display: inline-block;
+      color: var(--ocre);
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 10px;
+    }
+    .section-head h2 {
+      font-size: clamp(26px, 3.6vw, 38px);
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+    .section-head p {
+      color: var(--argile);
+      font-size: 16px;
+    }
+
+    /* Features Bento Grid */
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+    .feature-card {
+      background: var(--blanc);
+      border: 1px solid var(--bordure);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.3s var(--ease-out), box-shadow 0.3s, border-color 0.3s;
+    }
+    .feature-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 40px rgba(31, 27, 22, 0.09);
+      border-color: rgba(17, 106, 66, 0.3);
+    }
+    .feature-card.highlight {
+      background: linear-gradient(145deg, #116A42 0%, #0C5032 100%);
+      color: var(--blanc);
+      border-color: transparent;
+    }
+    .feature-card.highlight p { color: rgba(255, 255, 255, 0.84); }
+    .feat-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 18px;
+      background: var(--vert-soft);
+      color: var(--vert);
+    }
+    .feature-card.highlight .feat-icon {
+      background: rgba(255, 255, 255, 0.16);
+      color: #F4A65D;
+    }
+    .feat-icon.ocre {
+      background: var(--ocre-soft);
+      color: var(--ocre);
+    }
+    .feature-card h3 {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .feature-card p {
+      font-size: 15px;
+      color: var(--argile);
+      line-height: 1.6;
+    }
+
+    /* Download Section */
+    .download-section {
+      padding: 84px 0 96px;
+    }
+    .download-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+      align-items: stretch;
+    }
+    .dl-card {
+      background: var(--blanc);
+      border: 1.5px solid var(--bordure);
+      border-radius: 28px;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.3s var(--ease-out), box-shadow 0.3s, border-color 0.3s;
+    }
+    .dl-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 20px 44px rgba(31, 27, 22, 0.09);
+    }
+    .dl-card.recommended {
+      border-color: var(--vert);
+      box-shadow: 0 18px 44px rgba(17, 106, 66, 0.14);
+    }
+    .rec-badge {
+      display: none;
+      position: absolute;
+      top: -13px;
+      right: 24px;
+      background: var(--ocre);
+      color: var(--blanc);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 5px 12px;
+      border-radius: 999px;
+      box-shadow: 0 6px 14px rgba(223, 117, 36, 0.32);
+    }
+    .dl-card.recommended .rec-badge { display: inline-block; }
+
+    .dl-os {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .os-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .os-icon.android { background: var(--vert-soft); color: var(--vert); }
+    .os-icon.ios { background: #F1EFEA; color: var(--encre); }
+    .dl-os h3 { font-size: 22px; font-weight: 800; }
+    .dl-os span { font-size: 13px; color: var(--argile); font-weight: 500; }
+
+    .dl-desc {
+      font-size: 15px;
+      color: var(--argile);
+      margin-bottom: 22px;
+    }
+    .steps {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      margin-bottom: 26px;
+      flex: 1;
+    }
+    .steps li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--encre);
+    }
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--creme);
+      border: 1px solid var(--bordure);
+      color: var(--vert);
+      font-size: 12px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .dl-btn-full { width: 100%; }
+    .dl-footnote {
+      font-size: 12px;
+      color: var(--argile);
+      text-align: center;
+      margin-top: 12px;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--bordure);
+      padding: 32px 0;
+      font-size: 13px;
+      color: var(--argile);
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    footer a {
+      color: var(--vert);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    /* iPhone Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(31, 27, 22, 0.52);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; animation: fadeIn 0.2s ease; }
+    .modal {
+      background: var(--blanc);
+      border-radius: 26px;
+      max-width: 440px;
+      width: 100%;
+      padding: 28px;
+      box-shadow: var(--shadow-lg);
+      animation: fadeUp 0.28s var(--ease-out);
+    }
+    .modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--bordure);
+      background: var(--creme);
+      color: var(--encre);
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    /* Reveal Animations */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(22px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    [data-reveal] {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.7s var(--ease-out), transform 0.7s var(--ease-out);
+    }
+    [data-reveal].visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 44px; text-align: center; }
+      .hero-sub { margin-left: auto; margin-right: auto; }
+      .hero-actions, .hero-meta { justify-content: center; }
+      .nav-links { display: none; }
+      .strip-grid { grid-template-columns: repeat(2, 1fr); }
+      .bento, .download-grid { grid-template-columns: 1fr; }
+      .float-badge.top-right { right: 0; }
+      .float-badge.bottom-left { left: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      [data-reveal] { opacity: 1; transform: none; }
     }
   </style>
 </head>
 <body>
-  <div class="card">
-    <img class="logo" src="/icons/Icon-192.png" alt="SmartBudget BF">
-    <h1>SmartBudget <span class="badge">BF</span></h1>
-    <p class="subtitle">Télécharge la dernière version Android (.apk) ou utilise la version Web directement.</p>
+  <div class="bg-glow" aria-hidden="true"></div>
 
-    <a class="btn-primary" href="/downloads/SmartBudget-BF.apk" download>
-      Télécharger l’APK Android
-    </a>
-    <a class="btn-secondary" href="/">
-      Ouvrir la version Web (PWA)
-    </a>
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="#">
+        <img src="/icons/Icon-192.png" alt="SmartBudget BF">
+        <span class="brand-name brand-font">SmartBudget <span class="bf-pill">BF</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Navigation principale">
+        <a href="#fonctionnalites">Fonctionnalités</a>
+        <a href="#telecharger">Télécharger</a>
+      </nav>
+      <a class="nav-cta" href="#telecharger">
+        Télécharger
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </a>
+    </div>
+  </header>
 
-    <div class="note">
-      <strong>Mise à jour facile :</strong> si SmartBudget BF est déjà installée sur ton téléphone, ouvre simplement le nouvel APK téléchargé pour mettre à jour par-dessus sans perdre tes données.
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="eyebrow">
+          <span class="live-dot"></span>
+          Conçu pour le Burkina Faso • 100% FCFA
+        </div>
+        <h1>Maîtrise ta bourse, <span class="accent">chaque jour</span>, sans effort.</h1>
+        <p class="hero-sub">
+          SmartBudget BF réunit le suivi de tes dépenses, tes objectifs d’épargne, tes prêts et <strong>FinBot</strong> — ton conseiller IA capable d’enregistrer tes dépenses à ta place.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="/downloads/SmartBudget-BF.apk" download>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.463 11.463 0 0 0-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>
+            Télécharger pour Android
+          </a>
+          <button class="btn btn-secondary" type="button" id="openIosModal">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.7-.115 1.85-1 2.96 1.07.08 2.16-.54 2.82-1.34z"/></svg>
+            Installer sur iPhone
+          </button>
+        </div>
+        <div class="hero-meta">
+          <span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            100% gratuit
+          </span>
+          <span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Fonctionne hors ligne
+          </span>
+          <span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Synchronisé sur ton compte Google
+          </span>
+        </div>
+      </div>
+
+      <!-- Animated Phone Preview -->
+      <div class="mockup-wrap">
+        <div class="float-badge top-right">
+          <span class="badge-ico" style="background: var(--vert-soft); color: var(--vert);">✓</span>
+          <span>Solde mis à jour en direct</span>
+        </div>
+
+        <div class="phone">
+          <div class="phone-notch"></div>
+          <div class="phone-screen">
+            <div class="mock-header">
+              <div class="mock-title">SmartBudget <span class="bf-pill">BF</span></div>
+              <span class="mock-pill">HORS LIGNE PRÊT</span>
+            </div>
+
+            <div class="mock-balance">
+              <div class="mock-balance-label">Solde disponible</div>
+              <div class="mock-balance-val">24 500 FCFA</div>
+              <div class="mock-bar"><div class="mock-bar-fill"></div></div>
+              <div class="mock-bar-row">
+                <span>Budget : 35 000 F</span>
+                <span>68% utilisé</span>
+              </div>
+            </div>
+
+            <div class="mock-chat">
+              <div class="mock-chat-head">
+                <span class="mock-spark">✦</span>
+                <span>FinBot • Conseiller IA</span>
+              </div>
+              <div class="bubble-u">1 500 F riz gras et 1 000 F carburant</div>
+              <div class="bubble-ai">
+                C’est noté ! <strong>2 dépenses enregistrées</strong> (Alimentation &amp; Transport).
+              </div>
+            </div>
+
+            <div class="mock-tx">
+              <div class="mock-tx-left">
+                <div class="mock-tx-ico">🍽</div>
+                <div>
+                  <div style="font-weight: 700;">Riz gras</div>
+                  <div style="font-size: 10px; color: var(--argile);">Alimentation • Aujourd’hui</div>
+                </div>
+              </div>
+              <div class="mock-tx-amt">-1 500 F</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="float-badge bottom-left">
+          <span class="badge-ico" style="background: var(--ocre-soft); color: var(--ocre);">✦</span>
+          <span>FinBot IA intégré</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Key Metrics Strip -->
+  <section class="strip">
+    <div class="container strip-grid">
+      <div data-reveal>
+        <div class="strip-val">FCFA</div>
+        <div class="strip-lbl">Pensé pour le quotidien au Burkina</div>
+      </div>
+      <div data-reveal style="transition-delay: 0.08s;">
+        <div class="strip-val">FinBot IA</div>
+        <div class="strip-lbl">Dicte tes dépenses, il les classe</div>
+      </div>
+      <div data-reveal style="transition-delay: 0.16s;">
+        <div class="strip-val">PDF</div>
+        <div class="strip-lbl">Rapports mensuels prêts à partager</div>
+      </div>
+      <div data-reveal style="transition-delay: 0.24s;">
+        <div class="strip-val">Cloud</div>
+        <div class="strip-lbl">Sauvegarde automatique sécurisée</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section class="section" id="fonctionnalites">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <span class="section-tag">Tout-en-un</span>
+        <h2>Une application pensée pour ta réalité financière</h2>
+        <p>Pas de tableaux complexes : une interface claire, rapide et adaptée aux dépenses de tous les jours.</p>
+      </div>
+
+      <div class="bento">
+        <article class="feature-card highlight" data-reveal>
+          <div class="feat-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l2.4 7.4L22 12l-7.6 2.6L12 22l-2.4-7.4L2 12l7.6-2.6z"/></svg>
+          </div>
+          <h3>FinBot, ton assistant IA agentique</h3>
+          <p>Écris simplement « 1 500 F de riz gras, 1 000 F de carburant et 500 F d’unités » : FinBot identifie les catégories, enregistre tout dans ton budget et peut même supprimer une erreur sur demande.</p>
+        </article>
+
+        <article class="feature-card" data-reveal style="transition-delay: 0.08s;">
+          <div class="feat-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18"/><path d="M18 9l-5 5-4-4-3 3"/></svg>
+          </div>
+          <h3>Solde réel &amp; alertes de budget</h3>
+          <p>Visualise instantanément ton argent réellement disponible, ta progression par rapport à ton plafond mensuel et la répartition claire de tes dépenses par catégorie.</p>
+        </article>
+
+        <article class="feature-card" data-reveal style="transition-delay: 0.14s;">
+          <div class="feat-icon ocre">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+          </div>
+          <h3>Objectifs d’épargne &amp; prêts</h3>
+          <p>Mets de côté progressivement pour un ordinateur, un projet ou un loyer, et garde une trace nette de l’argent prêté ou emprunté à tes proches.</p>
+        </article>
+
+        <article class="feature-card" data-reveal style="transition-delay: 0.2s;">
+          <div class="feat-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          </div>
+          <h3>Rapports PDF &amp; mode sombre</h3>
+          <p>Exporte ton bilan mensuel complet en PDF en un geste, profite d’un mode sombre reposant et retrouve toutes tes données sur n’importe quel appareil.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Download Section -->
+  <section class="download-section" id="telecharger">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <span class="section-tag">Installation</span>
+        <h2>Télécharge SmartBudget BF sur ton téléphone</h2>
+        <p>Choisis ton appareil ci-dessous pour installer l’application en moins d’une minute.</p>
+      </div>
+
+      <div class="download-grid">
+        <!-- Android Card -->
+        <div class="dl-card" id="cardAndroid" data-reveal>
+          <span class="rec-badge">Ton appareil</span>
+          <div class="dl-os">
+            <div class="os-icon android">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.463 11.463 0 0 0-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>
+            </div>
+            <div>
+              <h3>Android</h3>
+              <span>Fichier d’installation direct (.apk)</span>
+            </div>
+          </div>
+          <p class="dl-desc">Télécharge directement l’application officielle pour Android. Les futures mises à jour s’installent par-dessus sans perdre tes données.</p>
+          <ol class="steps">
+            <li><span class="step-num">1</span>Appuie sur le bouton ci-dessous pour télécharger <strong>SmartBudget-BF.apk</strong>.</li>
+            <li><span class="step-num">2</span>Ouvre le fichier téléchargé et autorise l’installation si Android le demande.</li>
+            <li><span class="step-num">3</span>Lors d’une mise à jour, télécharge et installe simplement la nouvelle version par-dessus.</li>
+          </ol>
+          <a class="btn btn-primary dl-btn-full" href="/downloads/SmartBudget-BF.apk" download>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Télécharger SmartBudget BF (.apk)
+          </a>
+          <div class="dl-footnote">Compatible Android 7.0 et versions ultérieures</div>
+        </div>
+
+        <!-- iPhone Card (no mention of PWA) -->
+        <div class="dl-card" id="cardIos" data-reveal style="transition-delay: 0.1s;">
+          <span class="rec-badge">Ton appareil</span>
+          <div class="dl-os">
+            <div class="os-icon ios">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.7-1.15 1.85-1 2.96 1.07.08 2.16-.54 2.82-1.34z"/></svg>
+            </div>
+            <div>
+              <h3>iPhone (iOS)</h3>
+              <span>Installation instantanée via Safari</span>
+            </div>
+          </div>
+          <p class="dl-desc">Profite de SmartBudget BF en plein écran sur ton iPhone avec son icône sur ton écran d’accueil et des mises à jour automatiques.</p>
+          <ol class="steps">
+            <li><span class="step-num">1</span>Ouvre SmartBudget BF dans <strong>Safari</strong> avec le bouton ci-dessous.</li>
+            <li><span class="step-num">2</span>Appuie sur l’icône <strong>Partager</strong> (le carré avec la flèche vers le haut) en bas de l’écran.</li>
+            <li><span class="step-num">3</span>Sélectionne <strong>Sur l’écran d’accueil</strong> puis appuie sur <strong>Ajouter</strong>.</li>
+          </ol>
+          <a class="btn btn-secondary dl-btn-full" href="/">
+            Ouvrir SmartBudget BF sur iPhone
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </a>
+          <div class="dl-footnote">Mises à jour automatiques • Aucun téléchargement lourd</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container footer-inner">
+      <div><strong>SmartBudget BF</strong> • Ouagadougou, Burkina Faso</div>
+      <div><a href="/">Accéder à l’application</a></div>
+    </div>
+  </footer>
+
+  <!-- iPhone Install Guide Modal -->
+  <div class="modal-backdrop" id="iosModal" role="dialog" aria-modal="true" aria-labelledby="iosModalTitle">
+    <div class="modal">
+      <div class="modal-top">
+        <h3 id="iosModalTitle" class="brand-font">Installer sur iPhone</h3>
+        <button class="modal-close" type="button" id="closeIosModal" aria-label="Fermer">×</button>
+      </div>
+      <p style="font-size: 14px; color: var(--argile); margin-bottom: 18px;">
+        Installe SmartBudget BF directement sur l’écran d’accueil de ton iPhone en 10 secondes :
+      </p>
+      <ol class="steps" style="margin-bottom: 22px;">
+        <li><span class="step-num">1</span>Appuie sur <strong>Ouvrir SmartBudget BF</strong> ci-dessous depuis <strong>Safari</strong>.</li>
+        <li><span class="step-num">2</span>Touche le bouton <strong>Partager</strong> en bas de ton écran.</li>
+        <li><span class="step-num">3</span>Choisis <strong>Sur l’écran d’accueil</strong> puis <strong>Ajouter</strong>.</li>
+      </ol>
+      <a class="btn btn-primary dl-btn-full" href="/">Ouvrir SmartBudget BF maintenant</a>
     </div>
   </div>
+
+  <script>
+    // Scroll reveal animation
+    const reveals = document.querySelectorAll('[data-reveal]');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.14 });
+    reveals.forEach((el) => observer.observe(el));
+
+    // Smart OS detection (highlights Android or iPhone card automatically)
+    const ua = navigator.userAgent || '';
+    const isAndroid = /Android/i.test(ua);
+    const isIOS = /iPhone|iPad|iPod/i.test(ua);
+    if (isAndroid) {
+      document.getElementById('cardAndroid').classList.add('recommended');
+    } else if (isIOS) {
+      document.getElementById('cardIos').classList.add('recommended');
+    } else {
+      document.getElementById('cardAndroid').classList.add('recommended');
+    }
+
+    // iPhone modal controls
+    const modal = document.getElementById('iosModal');
+    document.getElementById('openIosModal').addEventListener('click', () => modal.classList.add('open'));
+    document.getElementById('closeIosModal').addEventListener('click', () => modal.classList.remove('open'));
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.classList.remove('open');
+    });
+  </script>
 </body>
 </html>
