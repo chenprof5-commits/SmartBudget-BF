@@ -6,6 +6,7 @@ class ChatbotService {
 
   GenerativeModel? _model;
   ChatSession? _chat;
+  String? _initError;
 
   final List<ChatMessageModel> _messages = [];
   List<ChatMessageModel> get messages => List.unmodifiable(_messages);
@@ -18,6 +19,8 @@ class ChatbotService {
     if (_apiKey.isEmpty) {
       _model = null;
       _chat = null;
+      _initError =
+          '⚠️ Clé API GEMINI_API_KEY absente de ce build. Vérifie le secret GitHub Actions puis relance un build.';
       return;
     }
     try {
@@ -38,15 +41,18 @@ class ChatbotService {
         ),
       );
       _chat = _model!.startChat();
+      _initError = null;
     } catch (e) {
       _model = null;
       _chat = null;
+      _initError = '⚠️ Erreur d\'initialisation IA : $e';
     }
   }
 
   Future<String> sendMessage(String text, {String? financialContext}) async {
     if (_chat == null) {
-      const setupMsg =
+      final setupMsg =
+          _initError ??
           '⚠️ Le conseiller IA est momentanément indisponible. Réessayez dans un instant.';
       _messages.add(ChatMessageModel(role: 'user', content: text));
       _messages.add(ChatMessageModel(role: 'assistant', content: setupMsg));

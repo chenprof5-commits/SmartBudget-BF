@@ -35,10 +35,26 @@ jobs:
       - name: Generate app launcher icons
         run: dart run flutter_launcher_icons
 
+      - name: Verify GEMINI_API_KEY secret
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::Le secret GitHub Actions GEMINI_API_KEY est vide ou manquant. Ajoute-le dans Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          echo "GEMINI_API_KEY détectée (longueur: ${#GEMINI_API_KEY} caractères)."
+
       - name: Generate iOS build config
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: flutter build ios --config-only --release --no-codesign --dart-define=GEMINI_API_KEY="$GEMINI_API_KEY"
+        run: |
+          flutter build ios --config-only --release --no-codesign --dart-define=GEMINI_API_KEY="$GEMINI_API_KEY"
+          if ! grep -q "DART_DEFINES=" ios/Flutter/Generated.xcconfig; then
+            echo "::error::DART_DEFINES absent de ios/Flutter/Generated.xcconfig"
+            exit 1
+          fi
+          echo "DART_DEFINES bien injecté dans Generated.xcconfig."
 
       - name: Install CocoaPods dependencies
         working-directory: ios
