@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
+import '../widgets/google_logo_icon.dart';
 
 class LoginScreen extends StatefulWidget {
   final AuthService authService;
@@ -354,26 +355,8 @@ class _LoginScreenState extends State<LoginScreen>
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Container(
-                                      width: 24,
-                                      height: 24,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: AppTheme.card(context),
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                            color: AppTheme.border(context)),
-                                      ),
-                                      child: const Text(
-                                        'G',
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w800,
-                                          color: Color(0xFF4285F4),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
+                                    const GoogleLogoIcon(size: 20),
+                                    const SizedBox(width: 12),
                                     Text(
                                       'Continuer avec Google',
                                       style: AppTheme.labelLg(
