@@ -1,12 +1,16 @@
 {
+    "id": "/",
     "name": "SmartBudget BF",
     "short_name": "SmartBudget BF",
-    "start_url": ".",
+    "lang": "fr",
+    "start_url": "/",
+    "scope": "/",
     "display": "standalone",
     "background_color": "#F7F4EC",
     "theme_color": "#116A42",
     "description": "Application de gestion budgétaire intelligente pour étudiants et jeunes actifs au Burkina Faso.",
     "orientation": "portrait-primary",
+    "categories": ["finance", "productivity"],
     "prefer_related_applications": false,
     "icons": [
         {

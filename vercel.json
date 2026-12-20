@@ -1,0 +1,24 @@
+{
+  "buildCommand": "sed -i 's/\\r$//' vercel_build.sh && bash vercel_build.sh",
+  "outputDirectory": "build/web",
+  "installCommand": "echo 'Flutter Web PWA build'",
+  "framework": null,
+  "headers": [
+    {
+      "source": "/flutter_service_worker.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/manifest.json",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" },
+        { "key": "Content-Type", "value": "application/manifest+json" }
+      ]
+    }
+  ],
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
