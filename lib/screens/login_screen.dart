@@ -127,17 +127,14 @@ class _LoginScreenState extends State<LoginScreen>
                     Container(
                       width: 96,
                       height: 96,
-                      padding: const EdgeInsets.all(10),
+                      padding: const EdgeInsets.all(8),
                       decoration: AppTheme.cardDecoration(
                         context,
                         radius: AppTheme.radiusXl,
                       ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.asset(
-                          'images/SmartBudget bf logo.png',
-                          fit: BoxFit.contain,
-                        ),
+                      child: Image.asset(
+                        'images/SmartBudget bf logo.png',
+                        fit: BoxFit.contain,
                       ),
                     ),
                     const SizedBox(height: 18),

@@ -63,7 +63,6 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       backgroundColor: AppTheme.surface(context),
       body: SafeArea(
@@ -116,9 +115,7 @@ class _SplashScreenState extends State<SplashScreen>
                     height: 144,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? AppTheme.card(context)
-                          : const Color(0xFFF6F6F4),
+                      color: AppTheme.card(context),
                       borderRadius: BorderRadius.circular(AppTheme.radiusXl),
                       border: Border.all(color: AppTheme.border(context)),
                       boxShadow: [

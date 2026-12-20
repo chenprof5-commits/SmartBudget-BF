@@ -232,17 +232,14 @@ class _RegisterScreenState extends State<RegisterScreen>
                     Container(
                       width: 80,
                       height: 80,
-                      padding: const EdgeInsets.all(8),
+                      padding: const EdgeInsets.all(6),
                       decoration: AppTheme.cardDecoration(
                         context,
                         radius: AppTheme.radiusLg,
                       ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: Image.asset(
-                          'images/SmartBudget bf logo.png',
-                          fit: BoxFit.contain,
-                        ),
+                      child: Image.asset(
+                        'images/SmartBudget bf logo.png',
+                        fit: BoxFit.contain,
                       ),
                     ),
                     const SizedBox(height: 14),
