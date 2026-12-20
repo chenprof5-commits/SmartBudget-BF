@@ -877,6 +877,57 @@ class DashboardScreen extends StatelessWidget {
                           tabular: true,
                         ),
                       ),
+                      const SizedBox(width: 8),
+                      GestureDetector(
+                        onTap: () async {
+                          final confirmed = await showDialog<bool>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              title: Text(
+                                'Supprimer cette transaction ?',
+                                style: AppTheme.titleMd(
+                                  color: AppTheme.textPrimary(context),
+                                ),
+                              ),
+                              content: Text(
+                                '« ${t.title} » sera retirée et ton solde du mois sera mis à jour.',
+                                style: AppTheme.bodyMd(
+                                  color: AppTheme.textMuted(context),
+                                ),
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx, false),
+                                  child: Text(
+                                    'Annuler',
+                                    style: AppTheme.labelLg(
+                                      color: AppTheme.textMuted(context),
+                                    ),
+                                  ),
+                                ),
+                                ElevatedButton(
+                                  onPressed: () => Navigator.pop(ctx, true),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppTheme.rougeAlerte,
+                                  ),
+                                  child: const Text('Supprimer'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (confirmed == true) {
+                            await db.deleteTransaction(t.id);
+                          }
+                        },
+                        child: const Padding(
+                          padding: EdgeInsets.all(4),
+                          child: Icon(
+                            Icons.delete_outline_rounded,
+                            size: 18,
+                            color: AppTheme.rougeAlerte,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),

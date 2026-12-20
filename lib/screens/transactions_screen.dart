@@ -290,37 +290,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         child: const Icon(Icons.delete_outline_rounded,
             color: AppTheme.blancPur),
       ),
-      confirmDismiss: (_) async {
-        return await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: Text(
-              'Supprimer cette transaction ?',
-              style: AppTheme.titleMd(color: AppTheme.textPrimary(context)),
-            ),
-            content: Text(
-              '« ${t.title} » sera retirée et ton solde du mois sera mis à jour.',
-              style: AppTheme.bodyMd(color: AppTheme.textMuted(context)),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: Text(
-                  'Annuler',
-                  style: AppTheme.labelLg(color: AppTheme.textMuted(context)),
-                ),
-              ),
-              ElevatedButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.rougeAlerte,
-                ),
-                child: const Text('Supprimer'),
-              ),
-            ],
-          ),
-        );
-      },
+      confirmDismiss: (_) => _confirmDeleteDialog(context, t),
       onDismissed: (_) => widget.db.deleteTransaction(t.id),
       child: Padding(
         padding: const EdgeInsets.only(bottom: 10),
@@ -376,11 +346,31 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                         tabular: true,
                       ),
                     ),
-                    const SizedBox(height: 3),
-                    Icon(
-                      Icons.edit_outlined,
-                      size: 14,
-                      color: AppTheme.textMuted(context),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.edit_outlined,
+                          size: 16,
+                          color: AppTheme.textMuted(context),
+                        ),
+                        const SizedBox(width: 10),
+                        GestureDetector(
+                          onTap: () async {
+                            final confirmed =
+                                await _confirmDeleteDialog(context, t);
+                            if (confirmed == true) {
+                              await widget.db.deleteTransaction(t.id);
+                            }
+                          },
+                          child: const Icon(
+                            Icons.delete_outline_rounded,
+                            size: 18,
+                            color: AppTheme.rougeAlerte,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -388,6 +378,38 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Future<bool?> _confirmDeleteDialog(BuildContext context, TransactionModel t) {
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          'Supprimer cette transaction ?',
+          style: AppTheme.titleMd(color: AppTheme.textPrimary(context)),
+        ),
+        content: Text(
+          '« ${t.title} » sera retirée et ton solde du mois sera mis à jour.',
+          style: AppTheme.bodyMd(color: AppTheme.textMuted(context)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(
+              'Annuler',
+              style: AppTheme.labelLg(color: AppTheme.textMuted(context)),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.rougeAlerte,
+            ),
+            child: const Text('Supprimer'),
+          ),
+        ],
       ),
     );
   }

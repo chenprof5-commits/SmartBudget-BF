@@ -21,6 +21,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   final ScrollController _scrollController = ScrollController();
   bool _isTyping = false;
   bool _contextDirty = true;
+  String _lastContextSignature = '';
 
   final List<String> _suggestions = [
     'Analyse mon budget',
@@ -61,6 +62,12 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
         .map((c) => '  - ${c.id}: ${c.name}')
         .join('\n');
 
+    final recentTxLines = db.transactions.take(25).map((t) {
+      final cat = CategoryModel.getCategoryById(t.categoryId, db.customCategories);
+      final typeLabel = t.type.name == 'income' ? 'revenu' : 'dépense';
+      return '  - [${t.id}] ${DateFormat('yyyy-MM-dd').format(t.date)} | $typeLabel | ${t.title} | ${f.format(t.amount)} FCFA | ${cat.name}';
+    }).join('\n');
+
     return '''[CONTEXTE FINANCIER DE L'UTILISATEUR - ${DateFormat('MMMM yyyy', 'fr_FR').format(now)}]
 Date du jour: ${DateFormat('yyyy-MM-dd').format(now)}
 Nom: ${db.currentUser?.name ?? 'Utilisateur'}
@@ -73,8 +80,16 @@ Argent prêté non remboursé: ${f.format(db.getTotalLentOut())} FCFA
 Dettes non remboursées: ${f.format(db.getTotalBorrowed())} FCFA
 Catégories disponibles (utilise exactement l'id avant les deux-points):
 $availableCategories
+${recentTxLines.isNotEmpty ? 'Transactions récentes (format [id] date | type | titre | montant | catégorie):\n$recentTxLines' : ''}
 ${catLines.isNotEmpty ? 'Dépenses par catégorie:\n$catLines' : ''}
 ${goalLines.isNotEmpty ? 'Objectifs d\'épargne en cours:\n$goalLines' : ''}''';
+  }
+
+  String _computeContextSignature() {
+    final txs = widget.db.transactions;
+    final topId = txs.isNotEmpty ? txs.first.id : '';
+    final sum = txs.fold<double>(0, (acc, t) => acc + t.amount);
+    return '${txs.length}:$topId:$sum:${widget.db.getTotalGoalSavings()}';
   }
 
   void _dismissKeyboard() {
@@ -88,17 +103,30 @@ ${goalLines.isNotEmpty ? 'Objectifs d\'épargne en cours:\n$goalLines' : ''}''';
     _inputController.clear();
     setState(() => _isTyping = true);
 
-    final ctx = _contextDirty ? _buildFinancialContext() : null;
+    final currentSig = _computeContextSignature();
+    final ctx =
+        (_contextDirty || _lastContextSignature != currentSig)
+            ? _buildFinancialContext()
+            : null;
     _contextDirty = false;
+    _lastContextSignature = currentSig;
     final validCategoryIds = widget.db.allCategories.map((c) => c.id).toSet();
+    final validTransactionIds = widget.db.transactions.map((t) => t.id).toSet();
 
     await _chatbot.sendMessage(
       text.trim(),
       financialContext: ctx,
       validCategoryIds: validCategoryIds,
+      validTransactionIds: validTransactionIds,
       onAddTransactions: (transactions) async {
         for (final tx in transactions) {
           await widget.db.addTransaction(tx);
+        }
+        _contextDirty = true;
+      },
+      onDeleteTransactions: (ids) async {
+        for (final id in ids) {
+          await widget.db.deleteTransaction(id);
         }
         _contextDirty = true;
       },
