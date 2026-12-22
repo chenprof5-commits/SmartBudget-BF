@@ -12,12 +12,20 @@ if (-not (Test-Path ".env")) {
 
 Write-Host "[1/3] Exécution des tests de sécurité..." -ForegroundColor Cyan
 flutter test test/security_test.dart
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "Les tests de sécurité ont échoué."
+    exit $LASTEXITCODE
+}
 
 Write-Host "[2/3] Compilation APK release obfusqué (R8 + Dart --obfuscate)..." -ForegroundColor Cyan
 flutter build apk --release `
     --obfuscate `
     --split-debug-info=build/app/outputs/symbols `
     --dart-define-from-file=.env
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "La compilation de l'APK a échoué."
+    exit $LASTEXITCODE
+}
 
 $ApkPath = "build\app\outputs\flutter-apk\app-release.apk"
 if (-not (Test-Path $ApkPath)) {
