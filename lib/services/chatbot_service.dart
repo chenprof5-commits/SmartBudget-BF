@@ -62,7 +62,7 @@ class ChatbotService {
       _model = null;
       _chat = null;
       _initError =
-          '⚠️ Clé API GEMINI_API_KEY absente de ce build. Vérifie le secret GitHub Actions puis relance un build.';
+          '⚠️ Le conseiller FinBot est momentanément indisponible. Réessayez plus tard.';
       return;
     }
     try {
@@ -73,10 +73,11 @@ class ChatbotService {
       );
       _chat = _model!.startChat();
       _initError = null;
-    } catch (e) {
+    } catch (_) {
       _model = null;
       _chat = null;
-      _initError = '⚠️ Erreur d\'initialisation IA : $e';
+      _initError =
+          '⚠️ Impossible d\'initialiser le conseiller IA pour le moment.';
     }
   }
 
@@ -305,7 +306,7 @@ class ChatbotService {
           errorMsg = '📶 Pas de connexion internet. Vérifiez votre réseau.';
         } else {
           errorMsg =
-              '⚠️ Erreur: ${errStr.length > 240 ? errStr.substring(0, 240) : errStr}';
+              '⚠️ Une erreur est survenue lors de l\'analyse. Veuillez réessayer.';
         }
         _messages.add(ChatMessageModel(role: 'assistant', content: errorMsg));
         return errorMsg;

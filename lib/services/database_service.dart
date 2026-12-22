@@ -6,6 +6,7 @@ import '../models/transaction_model.dart';
 import '../models/loan_model.dart';
 import '../models/category_model.dart';
 import '../models/goal_model.dart';
+import 'security_service.dart';
 
 class DatabaseService extends ChangeNotifier {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -110,23 +111,37 @@ class DatabaseService extends ChangeNotifier {
   }
 
   Future<void> addTransaction(TransactionModel transaction) async {
+    if (!SecurityService.isValidAmount(transaction.amount)) return;
     _budgetAlertTriggered = false;
     final id = _uuid.v4();
+    final cleanTitle = SecurityService.sanitizeText(transaction.title, maxLength: 100);
+    final cleanNote = transaction.note != null
+        ? SecurityService.sanitizeText(transaction.note!, maxLength: 250)
+        : null;
     final t = TransactionModel(
       id: id,
-      title: transaction.title,
+      title: cleanTitle.isEmpty ? 'Transaction' : cleanTitle,
       amount: transaction.amount,
-      categoryId: transaction.categoryId,
+      categoryId: SecurityService.sanitizeText(transaction.categoryId, maxLength: 50),
       type: transaction.type,
       date: transaction.date,
-      note: transaction.note,
+      note: cleanNote,
     );
     _transactions.insert(0, t);
     _transactions.sort((a, b) => b.date.compareTo(a.date));
 
     if (_currentUser != null) {
       try {
-        await _col(_currentUser!.uid, 'transactions').doc(id).set(t.toMap());
+        final payload = t.toMap();
+        payload['integrityHash'] = SecurityService.transactionIntegrityHash(
+          id: t.id,
+          title: t.title,
+          amount: t.amount,
+          categoryId: t.categoryId,
+          type: t.type.name,
+          date: t.date,
+        );
+        await _col(_currentUser!.uid, 'transactions').doc(id).set(payload);
       } catch (e) {
         debugPrint('[DB] addTransaction error: $e');
       }
@@ -334,6 +349,7 @@ class DatabaseService extends ChangeNotifier {
   }
 
   Future<void> addAmountToGoal(String goalId, double amount) async {
+    if (!SecurityService.isValidAmount(amount)) return;
     final index = _goals.indexWhere((g) => g.id == goalId);
     if (index == -1) return;
     final goal = _goals[index];

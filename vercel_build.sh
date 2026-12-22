@@ -9,4 +9,4 @@ export PATH="$FLUTTER_DIR/bin:$PATH"
 
 flutter config --enable-web --no-analytics
 flutter pub get
-flutter build web --release --dart-define=GEMINI_API_KEY="${GEMINI_API_KEY:-}"
+flutter build web --release --no-source-maps --dart-define=GEMINI_API_KEY="${GEMINI_API_KEY:-}"

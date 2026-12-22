@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -8,14 +9,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'theme/app_theme.dart';
 import 'services/auth_service.dart';
 import 'services/database_service.dart';
-import 'screens/splash_screen.dart';
-import 'screens/login_screen.dart';
-import 'screens/register_screen.dart';
+import 'services/security_service.dart';
+import 'screens/auth_flow_screen.dart';
 import 'screens/home_screen.dart';
 import 'package:flutter/foundation.dart';
 
 /// Version des données. Incrémenter = efface les anciennes données au prochain lancement.
 const String _kDataVersion = 'v2.0';
+const String _kSealedVersionKey = 'app_data_version_sealed';
 
 const FirebaseOptions _iosFirebaseOptions = FirebaseOptions(
   apiKey: 'AIzaSyCmefwF-TUa_rYq_rvu1ytNxMRZ5od3Rew',
@@ -37,61 +38,167 @@ final FirebaseOptions _webFirebaseOptions = FirebaseOptions(
   storageBucket: _iosFirebaseOptions.storageBucket,
 );
 
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-
-  try {
-    if (kIsWeb) {
-      await Firebase.initializeApp(options: _webFirebaseOptions);
-    } else if (defaultTargetPlatform == TargetPlatform.iOS) {
-      await Firebase.initializeApp(options: _iosFirebaseOptions);
-    } else {
-      await Firebase.initializeApp();
-    }
-  } catch (e) {
-    debugPrint('[SmartBudget] Erreur Firebase.initializeApp: $e');
-  }
-
-  if (kDebugMode) {
-    try {
-      final token = await FirebaseAppCheck.instance.getToken(true);
-      debugPrint('🔑 APP CHECK TOKEN: $token');
-    } catch (e) {
-      debugPrint('❌ APP CHECK ERREUR: $e');
-    }
-  }
-
-  await _migrateDataIfNeeded();
-  try {
-    await initializeDateFormatting('fr_FR', null);
-  } catch (e) {
-    debugPrint('[SmartBudget] Erreur initializeDateFormatting: $e');
-  }
-
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-      systemNavigationBarColor: AppTheme.cremePapier,
-      systemNavigationBarIconBrightness: Brightness.dark,
+/// Écran d'erreur neutre : empêche tout affichage de code, stack trace ou
+/// message d'exception Flutter en cas d'erreur de rendu.
+Widget buildSafeErrorWidget(FlutterErrorDetails _) {
+  return const Material(
+    color: AppTheme.cremePapier,
+    child: Center(
+      child: Padding(
+        padding: EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.shield_outlined,
+              size: 48,
+              color: AppTheme.vertBourse,
+            ),
+            SizedBox(height: 16),
+            Text(
+              'Une erreur inattendue est survenue',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.encreExpresso,
+              ),
+            ),
+            SizedBox(height: 8),
+            Text(
+              'Veuillez relancer SmartBudget BF. Aucune donnée sensible n\'a été exposée.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                color: Color(0xFF5C544B),
+              ),
+            ),
+          ],
+        ),
+      ),
     ),
   );
+}
 
-  runApp(const SmartBudgetApp());
+void _configureSafeErrorHandling() {
+  ErrorWidget.builder = buildSafeErrorWidget;
+
+  FlutterError.onError = (FlutterErrorDetails details) {
+    if (kDebugMode) {
+      FlutterError.presentError(details);
+    }
+  };
+
+  PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+    return !kDebugMode;
+  };
+}
+
+void main() {
+  runZonedGuarded(() async {
+    WidgetsFlutterBinding.ensureInitialized();
+    _configureSafeErrorHandling();
+
+    final configIntact = SecurityService.verifyConfigIntegrity(
+      expectedProjectId: 'smartbudget-cda9b',
+      actualProjectId: _iosFirebaseOptions.projectId,
+      expectedBundleId: 'com.smartbudgetbf.smartbudgetBf',
+      actualBundleId: _iosFirebaseOptions.iosBundleId ?? '',
+    );
+    if (!configIntact && kReleaseMode) {
+      runApp(const MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Scaffold(
+          backgroundColor: AppTheme.cremePapier,
+          body: Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text(
+                'Vérification d\'intégrité échouée. Réinstallez SmartBudget BF depuis la source officielle.',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ),
+      ));
+      return;
+    }
+
+    try {
+      if (kIsWeb) {
+        await Firebase.initializeApp(options: _webFirebaseOptions);
+      } else if (defaultTargetPlatform == TargetPlatform.iOS) {
+        await Firebase.initializeApp(options: _iosFirebaseOptions);
+      } else {
+        await Firebase.initializeApp();
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[SmartBudget] Erreur Firebase.initializeApp: $e');
+      }
+    }
+
+    if (!kIsWeb) {
+      try {
+        await FirebaseAppCheck.instance.activate(
+          androidProvider:
+              kDebugMode ? AndroidProvider.debug : AndroidProvider.playIntegrity,
+          appleProvider:
+              kDebugMode ? AppleProvider.debug : AppleProvider.appAttest,
+        );
+      } catch (e) {
+        if (kDebugMode) {
+          debugPrint('[SmartBudget] App Check init ignorée: $e');
+        }
+      }
+    }
+
+    await _migrateDataIfNeeded();
+    try {
+      await initializeDateFormatting('fr_FR', null);
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[SmartBudget] Erreur initializeDateFormatting: $e');
+      }
+    }
+
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        systemNavigationBarColor: AppTheme.cremePapier,
+        systemNavigationBarIconBrightness: Brightness.dark,
+      ),
+    );
+
+    runApp(const SmartBudgetApp());
+  }, (Object error, StackTrace stack) {
+    if (kDebugMode) {
+      debugPrint('[SmartBudget] Exception non gérée: $error');
+    }
+  });
 }
 
 Future<void> _migrateDataIfNeeded() async {
   try {
     final prefs = await SharedPreferences.getInstance();
-    final stored = prefs.getString('app_data_version');
-    if (stored != _kDataVersion) {
-      debugPrint(
-          '[SmartBudget] Migration $stored → $_kDataVersion : effacement des données');
+    final sealed = prefs.getString(_kSealedVersionKey);
+    final verified =
+        sealed != null ? SecurityService.verifyAndUnseal(sealed) : null;
+    final storedVersion = verified?['version'] as String?;
+
+    if (storedVersion != _kDataVersion) {
       await prefs.clear();
-      await prefs.setString('app_data_version', _kDataVersion);
+      final newSealed = SecurityService.sealPayload({
+        'version': _kDataVersion,
+        'app': 'smartbudget_bf',
+      });
+      await prefs.setString(_kSealedVersionKey, newSealed);
     }
   } catch (e) {
-    debugPrint('[SmartBudget] Erreur migration: $e');
+    if (kDebugMode) {
+      debugPrint('[SmartBudget] Erreur migration: $e');
+    }
   }
 }
 
@@ -130,10 +237,11 @@ class AppNavigator extends StatefulWidget {
   State<AppNavigator> createState() => _AppNavigatorState();
 }
 
-enum AppScreen { splash, login, register, home }
+enum AppScreen { authFlow, home }
 
 class _AppNavigatorState extends State<AppNavigator> {
-  AppScreen _currentScreen = AppScreen.splash;
+  AppScreen _currentScreen = AppScreen.authFlow;
+  bool _playSplash = true;
   late AuthService _auth;
   late DatabaseService _db;
 
@@ -158,25 +266,13 @@ class _AppNavigatorState extends State<AppNavigator> {
         await _db.saveUser(user);
       }
     } catch (e) {
-      debugPrint('[SmartBudget] Erreur chargement données: $e');
+      if (kDebugMode) {
+        debugPrint('[SmartBudget] Erreur chargement données: $e');
+      }
     }
   }
 
-  void _onSplashComplete() {
-    final auth = context.read<AuthService>();
-    if (auth.isLoggedIn) {
-      _loadUserData().then((_) {
-        if (mounted) setState(() => _currentScreen = AppScreen.home);
-      }).catchError((Object e) {
-        debugPrint('[SmartBudget] Erreur splash → login: $e');
-        if (mounted) setState(() => _currentScreen = AppScreen.login);
-      });
-    } else {
-      setState(() => _currentScreen = AppScreen.login);
-    }
-  }
-
-  void _onLoginSuccess() async {
+  void _onAuthSuccess() async {
     await _loadUserData();
     if (mounted) setState(() => _currentScreen = AppScreen.home);
   }
@@ -184,13 +280,18 @@ class _AppNavigatorState extends State<AppNavigator> {
   void _onLogout() async {
     await _auth.logout();
     _db.clear();
-    if (mounted) setState(() => _currentScreen = AppScreen.login);
+    if (mounted) {
+      setState(() {
+        _playSplash = false;
+        _currentScreen = AppScreen.authFlow;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 350),
+      duration: const Duration(milliseconds: 420),
       transitionBuilder: (child, animation) {
         return FadeTransition(opacity: animation, child: child);
       },
@@ -200,25 +301,12 @@ class _AppNavigatorState extends State<AppNavigator> {
 
   Widget _buildCurrentScreen() {
     switch (_currentScreen) {
-      case AppScreen.splash:
-        return SplashScreen(
-          key: const ValueKey('splash'),
-          onComplete: _onSplashComplete,
-        );
-      case AppScreen.login:
-        return LoginScreen(
-          key: const ValueKey('login'),
+      case AppScreen.authFlow:
+        return AuthFlowScreen(
+          key: ValueKey('authFlow_$_playSplash'),
           authService: _auth,
-          onLoginSuccess: _onLoginSuccess,
-          onGoToRegister: () =>
-              setState(() => _currentScreen = AppScreen.register),
-        );
-      case AppScreen.register:
-        return RegisterScreen(
-          key: const ValueKey('register'),
-          authService: _auth,
-          onRegisterSuccess: _onLoginSuccess,
-          onGoToLogin: () => setState(() => _currentScreen = AppScreen.login),
+          playSplash: _playSplash,
+          onAuthSuccess: _onAuthSuccess,
         );
       case AppScreen.home:
         return HomeScreen(

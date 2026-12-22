@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../models/user_model.dart';
+import 'security_service.dart';
 
 class AuthService extends ChangeNotifier {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -33,7 +34,9 @@ class AuthService extends ChangeNotifier {
         _currentUser = UserModel.fromMap(doc.data()!);
       }
     } catch (e) {
-      debugPrint('[AuthService] Erreur chargement user Firestore: $e');
+      if (kDebugMode) {
+        debugPrint('[AuthService] Erreur chargement user Firestore: $e');
+      }
     }
   }
 
@@ -44,20 +47,35 @@ class AuthService extends ChangeNotifier {
     double monthlyBudget = 30000,
     bool consentAccepted = false,
   }) async {
+    final cleanEmail = email.trim().toLowerCase();
+    final cleanName = SecurityService.sanitizeText(name, maxLength: 80);
+    if (cleanName.isEmpty) {
+      return 'Veuillez renseigner un nom valide.';
+    }
+    if (!SecurityService.isValidEmail(cleanEmail)) {
+      return 'Email invalide';
+    }
+    final pwdError = SecurityService.validatePasswordStrength(password);
+    if (pwdError != null) {
+      return pwdError;
+    }
+    final safeBudget =
+        SecurityService.isValidAmount(monthlyBudget) ? monthlyBudget : 30000.0;
+
     _isLoading = true;
     notifyListeners();
     try {
       final credential = await _auth.createUserWithEmailAndPassword(
-        email: email,
+        email: cleanEmail,
         password: password,
       );
       final uid = credential.user!.uid;
       final now = DateTime.now();
       final user = UserModel(
         uid: uid,
-        name: name,
-        email: email,
-        monthlyBudget: monthlyBudget,
+        name: cleanName,
+        email: cleanEmail,
+        monthlyBudget: safeBudget,
         consentAccepted: consentAccepted,
         consentAcceptedAt: consentAccepted ? now : null,
       );
@@ -70,10 +88,10 @@ class AuthService extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return _mapFirebaseError(e.code);
-    } catch (e) {
+    } catch (_) {
       _isLoading = false;
       notifyListeners();
-      return 'Erreur lors de l\'inscription: $e';
+      return 'Erreur lors de l\'inscription. Veuillez réessayer.';
     }
   }
 
@@ -81,11 +99,15 @@ class AuthService extends ChangeNotifier {
     required String email,
     required String password,
   }) async {
+    final cleanEmail = email.trim().toLowerCase();
+    if (!SecurityService.isValidEmail(cleanEmail) || password.isEmpty) {
+      return 'Email ou mot de passe incorrect';
+    }
     _isLoading = true;
     notifyListeners();
     try {
       final credential = await _auth.signInWithEmailAndPassword(
-        email: email,
+        email: cleanEmail,
         password: password,
       );
       await _loadUserFromFirestore(credential.user!.uid);
@@ -96,10 +118,10 @@ class AuthService extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return _mapFirebaseError(e.code);
-    } catch (e) {
+    } catch (_) {
       _isLoading = false;
       notifyListeners();
-      return 'Erreur de connexion: $e';
+      return 'Erreur de connexion. Veuillez réessayer.';
     }
   }
 
@@ -157,10 +179,10 @@ class AuthService extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return _mapFirebaseError(e.code);
-    } catch (e) {
+    } catch (_) {
       _isLoading = false;
       notifyListeners();
-      return 'Erreur de connexion Google: $e';
+      return 'Erreur de connexion Google. Veuillez réessayer.';
     }
   }
 
@@ -181,22 +203,22 @@ class AuthService extends ChangeNotifier {
       _currentUser = user;
       notifyListeners();
     } catch (e) {
-      debugPrint('[AuthService] Erreur mise à jour user: $e');
+      if (kDebugMode) {
+        debugPrint('[AuthService] Erreur mise à jour user: $e');
+      }
     }
   }
 
   String _mapFirebaseError(String code) {
     switch (code) {
       case 'email-already-in-use':
-        return 'Un compte avec cet email existe déjà';
+        return 'Impossible de créer le compte avec cet email';
       case 'invalid-email':
         return 'Email invalide';
       case 'weak-password':
-        return 'Mot de passe trop faible (min. 6 caractères)';
+        return 'Mot de passe trop faible (min. 8 caractères avec lettres et chiffres)';
       case 'user-not-found':
-        return 'Email non trouvé';
       case 'wrong-password':
-        return 'Mot de passe incorrect';
       case 'invalid-credential':
         return 'Email ou mot de passe incorrect';
       case 'too-many-requests':
@@ -204,7 +226,7 @@ class AuthService extends ChangeNotifier {
       case 'network-request-failed':
         return 'Pas de connexion internet';
       default:
-        return 'Erreur d\'authentification ($code)';
+        return 'Erreur d\'authentification. Veuillez réessayer.';
     }
   }
 }

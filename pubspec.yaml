@@ -1,7 +1,7 @@
 name: smartbudget_bf
 description: "SmartBudget BF - Application mobile de gestion budgétaire intelligente pour étudiants burkinabè"
 publish_to: 'none'
-version: 1.0.0+1
+version: 2.1.0+2
 
 environment:
   sdk: ^3.10.4
@@ -26,6 +26,7 @@ dependencies:
   google_generative_ai: ^0.4.6
   firebase_ai: ^2.1.0
   firebase_app_check: ^0.3.2
+  crypto: ^3.0.6
 
 dev_dependencies:
   flutter_test:
